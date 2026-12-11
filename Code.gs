@@ -24,6 +24,7 @@ function doPost(e) {
 
     // Atividades: só leitura (e o cache do texto do Evangelho), fora da trava dos empréstimos.
     if (body.action === 'getAtividade') return resposta(getAtividade(body));
+    if (body.action === 'gerarDesenho') return resposta(gerarDesenho(body));
 
     const lock = LockService.getScriptLock();
     lock.waitLock(10000);
@@ -268,4 +269,62 @@ function separarVersiculos(texto) {
   }
   if (!marcas.length) return [{ n: 1, t: texto.trim() }];
   return marcas.map((k, i) => ({ n: k.n, t: texto.slice(k.txt, i + 1 < marcas.length ? marcas[i + 1].ini : texto.length).replace(/\s+/g, ' ').trim() }));
+}
+
+// ---------- Desenho para pintar (Gemini) ----------
+// Chave guardada em Configurações do projeto > Propriedades do script > GEMINI_KEY
+const MODELOS_IMAGEM = ['gemini-3.1-flash-image', 'gemini-2.5-flash-image', 'gemini-3.1-flash-lite-image'];
+const ESTILO_DESENHO = 'Desenho de contorno para colorir, para crianças de 4 a 9 anos. Traço preto contínuo, grosso e limpo, ' +
+  'fundo totalmente branco, sem sombreamento, sem preenchimento cinza, sem texto, sem letras, sem números. ' +
+  'Formas simples e grandes, fáceis de pintar com giz de cera. Todos os personagens com expressão alegre, no estilo cartoon infantil. ';
+
+function gerarDesenho(body) {
+  const data = String(body.data || '');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) throw new Error('Data inválida');
+  const chave = PropertiesService.getScriptProperties().getProperty('GEMINI_KEY');
+  if (!chave) return { ok: false, erro: 'A chave do gerador de desenho ainda não foi configurada.' };
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('atividades');
+  if (!sh) return { ok: false, erro: 'Atividade não encontrada.' };
+  const rows = sh.getDataRange().getValues();
+  let pedido = '';
+  for (let i = rows.length - 1; i >= 1; i--) {
+    if (String(valor(rows[i][0])) !== data) continue;
+    try { pedido = String(JSON.parse(rows[i][2]).promptDesenho || ''); } catch (e) {}
+    break;
+  }
+  if (!pedido) return { ok: false, erro: 'Esta atividade não tem pedido de desenho.' };
+  return pedirImagemAoGemini(chave, ESTILO_DESENHO + pedido);
+}
+
+function pedirImagemAoGemini(chave, texto) {
+  let ultimoErro = '';
+  for (let m = 0; m < MODELOS_IMAGEM.length; m++) {
+    const modelo = MODELOS_IMAGEM[m];
+    try {
+      const r = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + modelo + ':generateContent', {
+        method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+        headers: { 'x-goog-api-key': chave },
+        payload: JSON.stringify({ contents: [{ parts: [{ text: texto }] }], generationConfig: { responseModalities: ['TEXT', 'IMAGE'] } })
+      });
+      const cod = r.getResponseCode();
+      const corpo = r.getContentText();
+      if (cod !== 200) { ultimoErro = modelo + ' (' + cod + '): ' + corpo.slice(0, 300); continue; }
+      const j = JSON.parse(corpo);
+      const partes = (j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || [];
+      for (let k = 0; k < partes.length; k++) {
+        const d = partes[k].inlineData || partes[k].inline_data;
+        if (d && d.data) return { ok: true, mime: d.mimeType || d.mime_type || 'image/png', base64: d.data, modelo: modelo };
+      }
+      ultimoErro = modelo + ': respondeu sem imagem';
+    } catch (e) { ultimoErro = modelo + ': ' + e; }
+  }
+  return { ok: false, erro: ultimoErro };
+}
+
+// Teste manual no editor: escolha testarGemini e clique em Executar. Veja o resultado em Registro de execução.
+function testarGemini() {
+  const chave = PropertiesService.getScriptProperties().getProperty('GEMINI_KEY');
+  if (!chave) { console.log('Falta a propriedade GEMINI_KEY'); return; }
+  const r = pedirImagemAoGemini(chave, ESTILO_DESENHO + 'Um cordeirinho sorrindo com uma cruz pequena ao lado.');
+  console.log(r.ok ? 'OK com ' + r.modelo + ' (' + r.base64.length + ' caracteres de imagem)' : 'ERRO: ' + r.erro);
 }

@@ -99,7 +99,7 @@ const TIPOS_ESQ = [
   ['ligar', '🔗', 'Ligar', 'quem já lê'],
   ['desenhoLivre', '🖍️', 'Desenho livre', 'todas as idades']
 ];
-const TIPOS_VERT = [['pintura', '🎨', 'Desenho para pintar', 'feito no ChatGPT']].concat(TIPOS_ESQ);
+const TIPOS_VERT = [['pintura', '🎨', 'Desenho para pintar', 'gerado aqui']].concat(TIPOS_ESQ);
 
 const st = {
   data: proximoDomingo(),
@@ -110,6 +110,7 @@ const st = {
   tipoVert: 'pintura',
   imagem: '',         // desenho do ChatGPT (fica só neste aparelho)
   carregando: false,
+  gerando: false,
   erro: ''
 };
 
@@ -207,19 +208,22 @@ const precisaDesenho = () => st.layout === 'horizontal' || st.tipoVert === 'pint
 function telaDesenho() {
   if (!precisaDesenho()) return '';
   return `<div class="card"><h2><span class="passo">5</span> Desenho para pintar</h2>
-    <p class="sub">O desenho é feito no ChatGPT. É só seguir:</p>
-    <ol class="passos-gpt">
-      <li>Toque em <b>Copiar pedido</b>.</li>
-      <li>Toque em <b>Abrir o ChatGPT</b>, cole o pedido e envie.</li>
-      <li>Salve o desenho no celular e volte aqui.</li>
-      <li>Toque em <b>Escolher o desenho</b>.</li>
-    </ol>
-    <div class="linha-bt">
-      <button class="btn btn-ghost" onclick="copiarPedido()">📋 Copiar pedido</button>
-      <a class="btn btn-ghost" href="https://chatgpt.com/" target="_blank" rel="noopener">💬 Abrir o ChatGPT</a>
-    </div>
+    <p class="sub">O desenho é gerado aqui mesmo. Leva uns 20 segundos.</p>
+    <button class="btn btn-primary btn-full" onclick="gerarDesenho()" ${st.gerando ? 'disabled' : ''}>${st.gerando ? '⏳ Desenhando...' : (st.imagem ? '✨ Gerar outro desenho' : '✨ Gerar o desenho')}</button>
+    <details style="margin:10px 0"><summary>Prefere fazer no ChatGPT?</summary>
+      <ol class="passos-gpt">
+        <li>Toque em <b>Copiar pedido</b>.</li>
+        <li>Toque em <b>Abrir o ChatGPT</b>, cole o pedido e envie.</li>
+        <li>Salve o desenho no celular e volte aqui.</li>
+        <li>Toque em <b>Escolher o desenho</b>.</li>
+      </ol>
+      <div class="linha-bt">
+        <button class="btn btn-ghost" onclick="copiarPedido()">📋 Copiar pedido</button>
+        <a class="btn btn-ghost" href="https://chatgpt.com/" target="_blank" rel="noopener">💬 Abrir o ChatGPT</a>
+      </div>
+    </details>
     <input type="file" id="img" accept="image/*" class="oculto" onchange="escolherImagem(this)">
-    <button class="btn btn-verde btn-full" onclick="$('img').click()">🖼️ ${st.imagem ? 'Trocar o desenho' : 'Escolher o desenho'}</button>
+    <button class="btn btn-verde btn-full" onclick="$('img').click()">🖼️ ${st.imagem ? 'Trocar por outro arquivo' : 'Escolher um arquivo do aparelho'}</button>
     ${st.imagem ? '<img class="prev-img" src="' + st.imagem + '" alt="Desenho escolhido"><div class="linha-bt"><button class="btn btn-ghost" onclick="tirarImagem()">🗑️ Tirar o desenho</button></div>' : '<p class="sub" style="margin-top:8px">Sem desenho, a folha sai com o espaço para desenho livre.</p>'}
     <details><summary>Ver o pedido</summary><p style="margin-top:6px;line-height:1.5">${esc(st.atv.promptDesenho || '')}</p></details>
   </div>`;
@@ -279,6 +283,31 @@ function escolherLayout(l) {
 }
 function escolherEsq(t) { st.tipoEsq = t; render(); }
 function escolherVert(t) { st.tipoVert = t; render(); }
+
+
+async function gerarDesenho() {
+  if (st.gerando) return;
+  st.gerando = true; render();
+  try {
+    const r = await api('gerarDesenho', { data: st.data });
+    if (!r.ok) throw new Error(r.erro || 'Não consegui gerar o desenho.');
+    await new Promise((ok, no) => {
+      const img = new Image();
+      img.onload = () => {
+        const fator = Math.min(1, 1800 / Math.max(img.width, img.height));
+        const c = document.createElement('canvas'); c.width = Math.round(img.width * fator); c.height = Math.round(img.height * fator);
+        const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height); ctx.drawImage(img, 0, 0, c.width, c.height);
+        st.imagem = c.toDataURL('image/jpeg', 0.9); ok();
+      };
+      img.onerror = () => no(new Error('O desenho veio com defeito. Tente gerar de novo.'));
+      img.src = 'data:' + (r.mime || 'image/png') + ';base64,' + r.base64;
+    });
+    toast('✅ Desenho pronto');
+  } catch (e) {
+    console.error(e); toast('⚠️ ' + (e.message || 'Não consegui gerar o desenho.'));
+  }
+  st.gerando = false; render();
+}
 
 async function copiarPedido() {
   const t = st.atv.promptDesenho || '';
