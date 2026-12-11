@@ -273,8 +273,8 @@ function telaDesenho() {
     <div class="op ${st.imagem ? '' : ''}">
       <div class="rot">2️⃣ Não gostou? Faça no ChatGPT <span class="tag">sem limite</span></div>
       <details ${abrirGpt ? 'open' : ''} ontoggle="st.gptAberto = this.open"><summary>Ver o passo a passo</summary>
-        <div class="pg"><div class="n">1</div><div class="t">Abra o ChatGPT. O pedido já vai escrito, é só enviar.<br><a class="btn btn-ghost" href="${urlChatGpt()}" target="_blank" rel="noopener">💬 Abrir o ChatGPT com o pedido</a>
-          <div class="sub" style="margin-top:6px">A caixa veio vazia? <button class="link-peq" onclick="copiarPedido()">Copie o pedido aqui</button> e cole no ChatGPT.</div></div></div>
+        <div class="pg"><div class="n">1</div><div class="t">Clique abaixo: o pedido é copiado e o ChatGPT abre. Na caixa de mensagem, <b>cole (Ctrl+V, ou segure o dedo e toque em Colar)</b> e envie.<br><a class="btn btn-ghost" href="${urlChatGpt()}" target="_blank" rel="noopener" onclick="copiarPedido(true)">💬 Copiar pedido e abrir o ChatGPT</a>
+          <div class="sub" style="margin-top:6px">Se o texto já aparecer escrito na caixa, é só enviar.</div></div></div>
         <div class="pg"><div class="n">2</div><div class="t">Quando o desenho aparecer, salve a imagem no aparelho.</div></div>
         <div class="pg"><div class="n">3</div><div class="t">Volte aqui e escolha a imagem salva.<br>
           <input type="file" id="img" accept="image/*" class="oculto" onchange="escolherImagem(this)">
@@ -394,9 +394,9 @@ async function gerarDesenho() {
 
 function urlChatGpt() { return "https://chatgpt.com/?q=" + encodeURIComponent(st.atv.promptDesenho || ""); }
 
-async function copiarPedido() {
+async function copiarPedido(silencioso) {
   const t = st.atv.promptDesenho || '';
-  try { await navigator.clipboard.writeText(t); toast('✅ Pedido copiado. Agora abra o ChatGPT e cole.'); }
+  try { await navigator.clipboard.writeText(t); if (!silencioso) toast('✅ Pedido copiado. Agora abra o ChatGPT e cole.'); }
   catch (e) {
     const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select();
     try { document.execCommand('copy'); toast('✅ Pedido copiado.'); } catch (e2) { toast('Não consegui copiar. Abra "Ver o pedido" e copie à mão.'); }
