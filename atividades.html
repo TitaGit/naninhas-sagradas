@@ -106,8 +106,7 @@ const st = {
   tipoVert: 'pintura',
   imagem: '',         // desenho do ChatGPT (fica só neste aparelho)
   carregando: false,
-  erro: '',
-  manual: false
+  erro: ''
 };
 
 function proximoDomingo() {
@@ -137,14 +136,13 @@ function render() {
   h += `<div class="card"><h2><span class="passo">1</span> Qual domingo?</h2>
     <p class="sub">Já vem marcado o próximo domingo. Troque só se for preparar outro.</p>
     <input type="date" id="data" value="${st.data}" onchange="trocarData(this.value)">
-    <button class="btn btn-primary" onclick="preparar(false)" ${st.carregando ? 'disabled' : ''}>📖 Buscar o Evangelho e preparar</button></div>`;
+    <button class="btn btn-primary" onclick="preparar()" ${st.carregando ? 'disabled' : ''}>📖 Abrir a atividade</button></div>`;
 
   if (st.carregando) {
-    h += `<div class="card carregando"><div class="pomba">🕊️</div><p style="margin-top:10px;font-weight:700">Preparando a atividade...</p><p class="sub" style="margin-top:4px">Pode levar até 1 minuto. Não feche esta tela.</p></div>`;
+    h += `<div class="card carregando"><div class="pomba">🕊️</div><p style="margin-top:10px;font-weight:700">Buscando a atividade...</p><p class="sub" style="margin-top:4px">Leva alguns segundos.</p></div>`;
   } else if (st.erro) {
     h += `<div class="card"><div class="aviso ruim">${esc(st.erro)}</div></div>`;
   }
-  if (st.manual && !st.carregando) h += telaManual();
 
   if (st.atv && !st.carregando) h += telaEvangelho() + telaFormato() + telaAtividade() + telaDesenho() + telaBaixar();
   $('app').innerHTML = h;
@@ -159,16 +157,6 @@ function telaCodigo(erro) {
     <button class="btn btn-primary" onclick="entrar()">Entrar</button></div>`;
 }
 function entrar() { const c = ($('cod').value || '').trim(); if (!c) return telaCodigo('Digite o código.'); setToken(c); render(); }
-
-function telaManual() {
-  return `<div class="card"><h2>✍️ Colar o Evangelho</h2>
-    <p class="sub">Não consegui buscar o Evangelho de ${dataBR(st.data)} sozinho. Copie do folheto ou de um site de liturgia e cole aqui.</p>
-    <p class="sub" style="margin-bottom:6px"><b>Referência</b> (ex.: Jo 1,6-8.19-28)</p>
-    <input type="text" id="m-ref" style="width:100%;padding:12px;border-radius:10px;border:1.5px solid var(--creme2);margin-bottom:10px">
-    <p class="sub" style="margin-bottom:6px"><b>Texto do Evangelho</b></p>
-    <textarea id="m-txt"></textarea>
-    <button class="btn btn-primary" onclick="prepararManual()">Preparar com este texto</button></div>`;
-}
 
 function versosEscolhidos() { return st.atv.versiculos.filter(v => st.sel.indexOf(v.n) >= 0); }
 function cabeAgora() { return st.sel.length > 0 && AtividadePDF.cabe({ ...BASE(), layout: st.layout }, versosEscolhidos()); }
@@ -240,31 +228,26 @@ function telaBaixar() {
     <button class="btn btn-primary" onclick="baixar(false)" ${cabeAgora() ? '' : 'disabled'}>📄 Folha das crianças</button>
     <button class="btn btn-ghost btn-full" onclick="baixar(true)" ${cabeAgora() ? '' : 'disabled'}>📕 Gabarito e explicação</button>
     ${cabeAgora() ? '' : '<p class="sub" style="margin-top:8px;color:var(--vermelho)">Ajuste os versículos no passo 2 para liberar.</p>'}
-    <details><summary>A atividade veio estranha?</summary><p style="margin:6px 0">Dá para pedir ao Claude para fazer de novo. A versão nova substitui esta para toda a equipe.</p><button class="btn btn-ghost" onclick="preparar(true)">🔄 Gerar de novo</button></details>
+    <details><summary>A atividade veio estranha?</summary><p style="margin:6px 0">Mande um feedback para a Talita pelo app das naninhas (botão 💬). Ela pede para o Claude refazer.</p></details>
   </div>`;
 }
 
 // ---------- ações ----------
-function trocarData(v) { st.data = v; st.atv = null; st.erro = ''; st.manual = false; st.imagem = ''; render(); }
+function trocarData(v) { st.data = v; st.atv = null; st.erro = ''; st.imagem = ''; render(); }
 
-async function preparar(refazer, textoManual) {
+async function preparar() {
   if (!st.data) return toast('Escolha a data do domingo.');
-  if (refazer && !confirm('Gerar a atividade de novo? A atual será substituída para toda a equipe.')) return;
   st.carregando = true; st.erro = ''; render();
   try {
-    const r = await api('prepararAtividade', { data: st.data, refazer: !!refazer, textoManual });
-    if (r.semEvangelho) { st.manual = true; st.atv = null; }
-    else { st.manual = false; aplicarAtividade(r.atividade); }
+    const r = await api('getAtividade', { data: st.data });
+    if (r.ok) aplicarAtividade(r.atividade);
+    else if (r.semTexto) st.erro = 'A atividade de ' + dataBR(st.data) + ' está pronta, mas não consegui buscar o texto do Evangelho agora. Tente de novo daqui a pouco.';
+    else st.erro = 'A atividade de ' + dataBR(st.data) + ' ainda não foi preparada. Ela fica pronta na segunda-feira à noite da semana do domingo. Se precisar antes, avise a Talita.';
   } catch (e) {
     st.erro = e.message || 'Não deu certo. Tente de novo.';
     if (!getToken()) { st.carregando = false; return telaCodigo('O código mudou. Digite de novo.'); }
   }
   st.carregando = false; render();
-}
-function prepararManual() {
-  const ref = $('m-ref').value.trim(), txt = $('m-txt').value.trim();
-  if (!txt) return toast('Cole o texto do Evangelho.');
-  preparar(true, { referencia: ref, texto: txt, liturgia: '' });
 }
 
 function aplicarAtividade(a) {
