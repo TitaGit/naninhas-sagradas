@@ -259,7 +259,7 @@ function telaDesenho() {
       <button class="link-peq" onclick="zerarFalhas();render()">Já resolveu? Tentar de novo</button></div>` : '';
   const resultado = st.imagem ? `<div class="res-desenho"><img class="prev-img" src="${st.imagem}" alt="Desenho escolhido" onclick="abrirZoom()">
       <p class="prev-dica">🔍 Toque no desenho para ampliar</p>
-      <div class="linha-bt"><button class="btn btn-ghost" onclick="tirarImagem()">🗑️ Tirar este desenho</button></div></div>` : '';
+      <div class="linha-bt"><button class="btn btn-ghost" onclick="tirarImagem()">🗑️ Descartar desenho</button></div></div>` : '';
   return `<div class="card"><h2><span class="passo">5</span> Desenho para pintar</h2>
     <p class="sub">É o desenho do lado direito da folha, para as crianças pintarem. Você tem dois jeitos de criar:</p>
     ${resultado}
