@@ -273,10 +273,10 @@ function telaDesenho() {
     <div class="op ${st.imagem ? '' : ''}">
       <div class="rot">2️⃣ Não gostou? Faça no ChatGPT <span class="tag">sem limite</span></div>
       <details ${abrirGpt ? 'open' : ''} ontoggle="st.gptAberto = this.open"><summary>Ver o passo a passo</summary>
-        <div class="pg"><div class="n">1</div><div class="t">Copie o pedido do desenho.<br><button class="btn btn-ghost" onclick="copiarPedido()">📋 Copiar pedido</button></div></div>
-        <div class="pg"><div class="n">2</div><div class="t">Abra o ChatGPT, cole o pedido e envie.<br><a class="btn btn-ghost" href="https://chatgpt.com/" target="_blank" rel="noopener">💬 Abrir o ChatGPT</a></div></div>
-        <div class="pg"><div class="n">3</div><div class="t">Quando o desenho aparecer, salve a imagem no aparelho.</div></div>
-        <div class="pg"><div class="n">4</div><div class="t">Volte aqui e escolha a imagem salva.<br>
+        <div class="pg"><div class="n">1</div><div class="t">Abra o ChatGPT. O pedido já vai escrito, é só enviar.<br><a class="btn btn-ghost" href="${urlChatGpt()}" target="_blank" rel="noopener">💬 Abrir o ChatGPT com o pedido</a>
+          <div class="sub" style="margin-top:6px">A caixa veio vazia? <button class="link-peq" onclick="copiarPedido()">Copie o pedido aqui</button> e cole no ChatGPT.</div></div></div>
+        <div class="pg"><div class="n">2</div><div class="t">Quando o desenho aparecer, salve a imagem no aparelho.</div></div>
+        <div class="pg"><div class="n">3</div><div class="t">Volte aqui e escolha a imagem salva.<br>
           <input type="file" id="img" accept="image/*" class="oculto" onchange="escolherImagem(this)">
           <button class="btn btn-verde" onclick="$('img').click()">🖼️ ${st.imagem ? 'Trocar por outro arquivo' : 'Escolher o desenho'}</button></div></div>
         <details><summary>Ver o pedido completo</summary><p style="margin-top:6px;line-height:1.5">${esc(st.atv.promptDesenho || '')}</p></details>
@@ -391,6 +391,8 @@ async function gerarDesenho() {
   }
   st.gerando = false; render();
 }
+
+function urlChatGpt() { return "https://chatgpt.com/?q=" + encodeURIComponent(st.atv.promptDesenho || ""); }
 
 async function copiarPedido() {
   const t = st.atv.promptDesenho || '';
