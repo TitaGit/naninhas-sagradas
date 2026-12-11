@@ -279,17 +279,11 @@ function telaDesenho() {
         <div class="pg"><div class="n">4</div><div class="t">Volte aqui e escolha a imagem salva.<br>
           <input type="file" id="img" accept="image/*" class="oculto" onchange="escolherImagem(this)">
           <button class="btn btn-verde" onclick="$('img').click()">🖼️ ${st.imagem ? 'Trocar por outro arquivo' : 'Escolher o desenho'}</button></div></div>
-        <button class="link-peq" onclick="falhouGpt()">Não consegui fazer no ChatGPT</button>
         <details><summary>Ver o pedido completo</summary><p style="margin-top:6px;line-height:1.5">${esc(st.atv.promptDesenho || '')}</p></details>
       </details>
     </div>
     ${st.imagem ? '' : '<p class="sub" style="margin-top:10px">Sem desenho, a folha sai com espaço em branco para desenho livre.</p>'}
   </div>`;
-}
-
-function falhouGpt() {
-  addFalha(); render();
-  toast(falhas() >= LIMITE_FALHAS ? '⚠️ Vários serviços falharam. Veja a recomendação no passo 5.' : '⚠️ Que pena. Tente de novo mais tarde, ou gere o desenho aqui (opção 1).');
 }
 
 function telaBaixar() {
