@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Atividades da Evangelização 🕊️</title>
+<style>
+:root {
+  --azul:#1e3a5f;--azul2:#2e5490;--dourado:#b8952a;--dourado-c:#e8c967;
+  --creme:#fdf6e8;--creme2:#f0e4c8;--marrom:#5a3a1a;--marrom2:#8b6340;
+  --verde:#2d6a4f;--vermelho:#922b21;--cinza:#888;--branco:#ffffff;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:system-ui,-apple-system,sans-serif;background:var(--creme);min-height:100vh;color:var(--marrom);}
+header{background:linear-gradient(135deg,var(--azul),var(--azul2));padding:16px 18px;display:flex;align-items:center;gap:12px;box-shadow:0 4px 20px rgba(0,0,0,0.2);}
+header .icon{font-size:1.8rem;}
+header h1{font-family:Georgia,serif;color:var(--dourado-c);font-size:1.15rem;}
+header p{color:rgba(255,255,255,.6);font-size:.75rem;margin-top:2px;}
+header a{margin-left:auto;color:#fff;text-decoration:none;font-size:.78rem;font-weight:700;background:rgba(255,255,255,.15);padding:8px 12px;border-radius:10px;white-space:nowrap;}
+.main{padding:16px;max-width:680px;margin:0 auto;}
+.card{background:var(--branco);border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:0 2px 10px rgba(90,58,26,.08);}
+.card h2{font-family:Georgia,serif;color:var(--azul);font-size:1.02rem;margin-bottom:4px;display:flex;gap:8px;align-items:center;}
+.passo{background:var(--dourado);color:#fff;border-radius:50%;width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;font-size:.8rem;flex-shrink:0;font-family:system-ui;}
+.sub{color:var(--cinza);font-size:.82rem;margin-bottom:12px;line-height:1.4;}
+input[type=date],textarea{width:100%;padding:12px 13px;border-radius:10px;border:1.5px solid var(--creme2);font-size:1rem;background:var(--branco);color:var(--marrom);font-family:inherit;}
+textarea{font-size:.88rem;min-height:120px;}
+.btn{border:none;border-radius:12px;padding:12px 16px;cursor:pointer;font-weight:700;font-size:.92rem;font-family:inherit;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;}
+.btn:disabled{opacity:.5;cursor:default;}
+.btn-primary{background:var(--azul);color:#fff;width:100%;padding:15px;font-size:1rem;margin-top:10px;}
+.btn-verde{background:var(--verde);color:#fff;}
+.btn-ghost{background:var(--creme2);color:var(--marrom);}
+.btn-full{width:100%;margin-top:8px;}
+.linha-bt{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;}
+.linha-bt .btn{flex:1;min-width:140px;}
+.opcoes{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;}
+.opcao{border:2px solid var(--creme2);background:var(--branco);border-radius:12px;padding:12px 8px;text-align:center;cursor:pointer;font-family:inherit;color:var(--marrom);}
+.opcao .em{font-size:1.6rem;display:block;}
+.opcao b{display:block;font-size:.85rem;margin-top:4px;}
+.opcao small{display:block;font-size:.72rem;color:var(--cinza);margin-top:2px;}
+.opcao.ativo{border-color:var(--dourado);background:#fff8e7;}
+.titulo-folha{font-weight:800;color:var(--azul);font-size:.98rem;}
+.ref{color:var(--cinza);font-size:.82rem;margin:2px 0 10px;}
+.verso{display:flex;gap:10px;align-items:flex-start;padding:9px 10px;border-radius:10px;border:1.5px solid var(--creme2);margin-bottom:6px;cursor:pointer;font-size:.88rem;line-height:1.45;font-style:italic;background:#fafafa;color:#999;}
+.verso .n{font-style:normal;font-weight:800;min-width:22px;color:#bbb;}
+.verso .ck{font-style:normal;width:22px;height:22px;border-radius:6px;border:2px solid #ccc;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:.8rem;color:#fff;}
+.verso.sel{background:#fff8e7;border-color:var(--dourado-c);color:var(--marrom);}
+.verso.sel .n{color:var(--dourado);}
+.verso.sel .ck{background:var(--dourado);border-color:var(--dourado);}
+.aviso{border-radius:12px;padding:12px;font-size:.86rem;font-weight:700;margin-bottom:10px;line-height:1.4;}
+.aviso.ok{background:#e9f7ef;color:var(--verde);}
+.aviso.ruim{background:#fdecea;color:var(--vermelho);}
+.aviso.info{background:#e8f4fd;color:var(--azul);}
+.carregando{text-align:center;padding:26px 10px;}
+.carregando .pomba{font-size:2.4rem;animation:voa 1.4s ease-in-out infinite;}
+@keyframes voa{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.prev-img{max-width:160px;max-height:200px;border-radius:10px;border:1.5px solid var(--creme2);display:block;margin:10px auto 0;}
+.oculto{display:none!important;}
+.passos-gpt{font-size:.86rem;line-height:1.5;margin:4px 0 6px 18px;}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--azul);color:#fff;padding:12px 18px;border-radius:12px;font-weight:700;font-size:.88rem;display:none;z-index:99;box-shadow:0 6px 20px rgba(0,0,0,.25);max-width:90vw;text-align:center;}
+details{margin-top:10px;font-size:.84rem;}
+details summary{cursor:pointer;color:var(--azul2);font-weight:700;}
+</style>
+</head>
+<body>
+<header>
+  <div class="icon">🕊️</div>
+  <div>
+    <h1>Atividades do Domingo</h1>
+    <p>Evangelização Infantil · PSFA</p>
+  </div>
+  <a href="./">🧸 Naninhas</a>
+</header>
+
+<div class="main" id="app"><div class="carregando"><div class="pomba">🕊️</div></div></div>
+<div id="toast"></div>
+
+<script src="atividades/jspdf.umd.min.js"></script>
+<script src="atividades/atividade-assets.js"></script>
+<script src="atividades/atividade-pdf.js"></script>
+<script>
+// Mesmo back-end e mesmo código de acesso do app das naninhas.
+const API_URL = 'https://script.google.com/macros/s/AKfycbznzKwTd9e80aNLDZA7lOj6_yxuIxN3YIDai63FWZFUa0a0XeTHjT5L-yeUuWWyelzWDw/exec';
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const getToken = () => { try { return localStorage.getItem('naninhas_codigo') || ''; } catch (e) { return ''; } };
+const setToken = v => { try { if (v) localStorage.setItem('naninhas_codigo', v); else localStorage.removeItem('naninhas_codigo'); } catch (e) {} };
+const { jsPDF } = window.jspdf;
+const BASE = () => ({ jsPDF, fontes: ATIV_ASSETS, logo: ATIV_ASSETS.logo });
+
+const TIPOS_ESQ = [
+  ['cacaPalavras', '🔎', 'Caça-palavras', 'quem já lê'],
+  ['labirinto', '🌀', 'Labirinto', 'todas as idades'],
+  ['completar', '✏️', 'Complete a frase', 'quem já lê'],
+  ['embaralhadas', '🔤', 'Formar palavras', 'quem já lê'],
+  ['ligar', '🔗', 'Ligar', 'quem já lê'],
+  ['desenhoLivre', '🖍️', 'Desenho livre', 'todas as idades']
+];
+const TIPOS_VERT = [['pintura', '🎨', 'Desenho para pintar', 'feito no ChatGPT']].concat(TIPOS_ESQ);
+
+const st = {
+  data: proximoDomingo(),
+  atv: null,          // conteúdo vindo do Claude
+  sel: [],            // versículos escolhidos
+  layout: 'horizontal',
+  tipoEsq: 'cacaPalavras',
+  tipoVert: 'pintura',
+  imagem: '',         // desenho do ChatGPT (fica só neste aparelho)
+  carregando: false,
+  erro: '',
+  manual: false
+};
+
+function proximoDomingo() {
+  const d = new Date();
+  d.setDate(d.getDate() + ((7 - d.getDay()) % 7));
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+const dataBR = iso => iso.split('-').reverse().join('/');
+
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.style.display = 'block';
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.style.display = 'none', 3500);
+}
+
+async function api(action, data = {}) {
+  const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action, token: getToken(), ...data }), headers: { 'Content-Type': 'text/plain' } });
+  if (!res.ok) throw new Error('Sem conexão com a planilha (erro ' + res.status + ').');
+  const out = await res.json();
+  if (out && out.error) { if (out.error === 'Não autorizado') setToken(''); throw new Error(out.error); }
+  return out;
+}
+
+// ---------- telas ----------
+function render() {
+  if (!getToken()) return telaCodigo();
+  let h = '';
+  h += `<div class="card"><h2><span class="passo">1</span> Qual domingo?</h2>
+    <p class="sub">Já vem marcado o próximo domingo. Troque só se for preparar outro.</p>
+    <input type="date" id="data" value="${st.data}" onchange="trocarData(this.value)">
+    <button class="btn btn-primary" onclick="preparar(false)" ${st.carregando ? 'disabled' : ''}>📖 Buscar o Evangelho e preparar</button></div>`;
+
+  if (st.carregando) {
+    h += `<div class="card carregando"><div class="pomba">🕊️</div><p style="margin-top:10px;font-weight:700">Preparando a atividade...</p><p class="sub" style="margin-top:4px">Pode levar até 1 minuto. Não feche esta tela.</p></div>`;
+  } else if (st.erro) {
+    h += `<div class="card"><div class="aviso ruim">${esc(st.erro)}</div></div>`;
+  }
+  if (st.manual && !st.carregando) h += telaManual();
+
+  if (st.atv && !st.carregando) h += telaEvangelho() + telaFormato() + telaAtividade() + telaDesenho() + telaBaixar();
+  $('app').innerHTML = h;
+}
+
+function telaCodigo(erro) {
+  $('app').innerHTML = `<div class="card" style="text-align:center"><div style="font-size:2.4rem">🔒</div>
+    <h2 style="justify-content:center;margin-top:6px">Código de acesso da equipe</h2>
+    <p class="sub">É o mesmo código do app das naninhas.</p>
+    ${erro ? '<div class="aviso ruim">' + esc(erro) + '</div>' : ''}
+    <input type="text" id="cod" style="width:100%;padding:12px;border-radius:10px;border:1.5px solid var(--creme2);font-size:1rem" autocomplete="off" autocapitalize="off" onkeydown="if(event.key==='Enter')entrar()">
+    <button class="btn btn-primary" onclick="entrar()">Entrar</button></div>`;
+}
+function entrar() { const c = ($('cod').value || '').trim(); if (!c) return telaCodigo('Digite o código.'); setToken(c); render(); }
+
+function telaManual() {
+  return `<div class="card"><h2>✍️ Colar o Evangelho</h2>
+    <p class="sub">Não consegui buscar o Evangelho de ${dataBR(st.data)} sozinho. Copie do folheto ou de um site de liturgia e cole aqui.</p>
+    <p class="sub" style="margin-bottom:6px"><b>Referência</b> (ex.: Jo 1,6-8.19-28)</p>
+    <input type="text" id="m-ref" style="width:100%;padding:12px;border-radius:10px;border:1.5px solid var(--creme2);margin-bottom:10px">
+    <p class="sub" style="margin-bottom:6px"><b>Texto do Evangelho</b></p>
+    <textarea id="m-txt"></textarea>
+    <button class="btn btn-primary" onclick="prepararManual()">Preparar com este texto</button></div>`;
+}
+
+function versosEscolhidos() { return st.atv.versiculos.filter(v => st.sel.indexOf(v.n) >= 0); }
+function cabeAgora() { return st.sel.length > 0 && AtividadePDF.cabe({ ...BASE(), layout: st.layout }, versosEscolhidos()); }
+function cabeTudo() { return AtividadePDF.cabe({ ...BASE(), layout: st.layout }, st.atv.versiculos); }
+
+function telaEvangelho() {
+  const a = st.atv, todos = st.sel.length === a.versiculos.length;
+  let aviso;
+  if (!st.sel.length) aviso = '<div class="aviso ruim">Marque pelo menos um versículo.</div>';
+  else if (cabeAgora()) aviso = todos ? '<div class="aviso ok">✅ O Evangelho inteiro cabe na folha.</div>' : '<div class="aviso ok">✅ O trecho marcado cabe na folha.</div>';
+  else aviso = '<div class="aviso ruim">⚠️ Ainda não cabe. Desmarque algum versículo.</div>';
+  const info = !cabeTudo() ? '<div class="aviso info">O Evangelho de hoje é longo para a folha. Já deixamos marcado o trecho principal. Se quiser outro trecho, toque nos versículos para marcar ou desmarcar.</div>' : '';
+  return `<div class="card"><h2><span class="passo">2</span> Evangelho</h2>
+    <p class="titulo-folha">${esc(a.cabecalho)}</p><p class="ref">${esc(a.referencia)}</p>
+    ${info}${aviso}
+    ${a.versiculos.map(v => `<div class="verso ${st.sel.indexOf(v.n) >= 0 ? 'sel' : ''}" onclick="alternarVerso(${v.n})"><span class="ck">✓</span><span class="n">${v.n}</span><span>${esc(v.t)}</span></div>`).join('')}
+    <div class="linha-bt">${!cabeTudo() ? '<button class="btn btn-ghost" onclick="trechoSugerido()">↩️ Voltar ao trecho sugerido</button>' : ''}</div>
+  </div>`;
+}
+
+function botoes(lista, atual, fn) {
+  return '<div class="opcoes">' + lista.map(([id, em, nome, obs]) =>
+    `<button class="opcao ${atual === id ? 'ativo' : ''}" onclick="${fn}('${id}')"><span class="em">${em}</span><b>${nome}</b>${obs ? '<small>' + obs + '</small>' : ''}</button>`).join('') + '</div>';
+}
+
+function telaFormato() {
+  return `<div class="card"><h2><span class="passo">3</span> Formato da folha</h2>
+    ${botoes([['horizontal', '📄↔️', 'Deitada', '2 atividades: uma de ler e um desenho'], ['vertical', '📄↕️', 'Em pé', '1 atividade na folha toda']], st.layout, 'escolherLayout')}</div>`;
+}
+
+function telaAtividade() {
+  if (st.layout === 'horizontal') {
+    return `<div class="card"><h2><span class="passo">4</span> Atividade</h2>
+      <p class="sub">Do lado esquerdo vai esta atividade. Do lado direito vai o desenho para pintar.</p>
+      ${botoes(TIPOS_ESQ, st.tipoEsq, 'escolherEsq')}</div>`;
+  }
+  return `<div class="card"><h2><span class="passo">4</span> Atividade</h2>
+    <p class="sub">Escolha a atividade que vai ocupar a folha toda.</p>
+    ${botoes(TIPOS_VERT, st.tipoVert, 'escolherVert')}</div>`;
+}
+
+const precisaDesenho = () => st.layout === 'horizontal' || st.tipoVert === 'pintura';
+
+function telaDesenho() {
+  if (!precisaDesenho()) return '';
+  return `<div class="card"><h2><span class="passo">5</span> Desenho para pintar</h2>
+    <p class="sub">O desenho é feito no ChatGPT. É só seguir:</p>
+    <ol class="passos-gpt">
+      <li>Toque em <b>Copiar pedido</b>.</li>
+      <li>Toque em <b>Abrir o ChatGPT</b>, cole o pedido e envie.</li>
+      <li>Salve o desenho no celular e volte aqui.</li>
+      <li>Toque em <b>Escolher o desenho</b>.</li>
+    </ol>
+    <div class="linha-bt">
+      <button class="btn btn-ghost" onclick="copiarPedido()">📋 Copiar pedido</button>
+      <a class="btn btn-ghost" href="https://chatgpt.com/" target="_blank" rel="noopener">💬 Abrir o ChatGPT</a>
+    </div>
+    <input type="file" id="img" accept="image/*" class="oculto" onchange="escolherImagem(this)">
+    <button class="btn btn-verde btn-full" onclick="$('img').click()">🖼️ ${st.imagem ? 'Trocar o desenho' : 'Escolher o desenho'}</button>
+    ${st.imagem ? '<img class="prev-img" src="' + st.imagem + '" alt="Desenho escolhido"><div class="linha-bt"><button class="btn btn-ghost" onclick="tirarImagem()">🗑️ Tirar o desenho</button></div>' : '<p class="sub" style="margin-top:8px">Sem desenho, a folha sai com o espaço para desenho livre.</p>'}
+    <details><summary>Ver o pedido</summary><p style="margin-top:6px;line-height:1.5">${esc(st.atv.promptDesenho || '')}</p></details>
+  </div>`;
+}
+
+function telaBaixar() {
+  const n = precisaDesenho() ? 6 : 5;
+  return `<div class="card"><h2><span class="passo">${n}</span> Baixar</h2>
+    <p class="sub">A folha das crianças sai em A4, pronta para imprimir. O gabarito traz as respostas e uma página com a explicação do Evangelho para quem vai conduzir.</p>
+    <button class="btn btn-primary" onclick="baixar(false)" ${cabeAgora() ? '' : 'disabled'}>📄 Folha das crianças</button>
+    <button class="btn btn-ghost btn-full" onclick="baixar(true)" ${cabeAgora() ? '' : 'disabled'}>📕 Gabarito e explicação</button>
+    ${cabeAgora() ? '' : '<p class="sub" style="margin-top:8px;color:var(--vermelho)">Ajuste os versículos no passo 2 para liberar.</p>'}
+    <details><summary>A atividade veio estranha?</summary><p style="margin:6px 0">Dá para pedir ao Claude para fazer de novo. A versão nova substitui esta para toda a equipe.</p><button class="btn btn-ghost" onclick="preparar(true)">🔄 Gerar de novo</button></details>
+  </div>`;
+}
+
+// ---------- ações ----------
+function trocarData(v) { st.data = v; st.atv = null; st.erro = ''; st.manual = false; st.imagem = ''; render(); }
+
+async function preparar(refazer, textoManual) {
+  if (!st.data) return toast('Escolha a data do domingo.');
+  if (refazer && !confirm('Gerar a atividade de novo? A atual será substituída para toda a equipe.')) return;
+  st.carregando = true; st.erro = ''; render();
+  try {
+    const r = await api('prepararAtividade', { data: st.data, refazer: !!refazer, textoManual });
+    if (r.semEvangelho) { st.manual = true; st.atv = null; }
+    else { st.manual = false; aplicarAtividade(r.atividade); }
+  } catch (e) {
+    st.erro = e.message || 'Não deu certo. Tente de novo.';
+    if (!getToken()) { st.carregando = false; return telaCodigo('O código mudou. Digite de novo.'); }
+  }
+  st.carregando = false; render();
+}
+function prepararManual() {
+  const ref = $('m-ref').value.trim(), txt = $('m-txt').value.trim();
+  if (!txt) return toast('Cole o texto do Evangelho.');
+  preparar(true, { referencia: ref, texto: txt, liturgia: '' });
+}
+
+function aplicarAtividade(a) {
+  st.atv = a;
+  st.sel = a.versiculos.map(v => v.n);
+  if (!cabeTudo()) trechoSugerido(true);
+}
+function trechoSugerido(semRender) {
+  const t = (st.atv.trechoCentral || []).filter(n => st.atv.versiculos.some(v => v.n === n));
+  st.sel = t.length ? t.slice() : st.atv.versiculos.slice(0, 4).map(v => v.n);
+  // se o trecho sugerido ainda não couber, tira do fim até caber
+  while (st.sel.length > 1 && !cabeAgora()) st.sel.pop();
+  if (!semRender) render();
+}
+function alternarVerso(n) {
+  const i = st.sel.indexOf(n);
+  if (i >= 0) st.sel.splice(i, 1); else st.sel.push(n);
+  st.sel.sort((a, b) => a - b);
+  render();
+}
+function escolherLayout(l) {
+  st.layout = l;
+  if (!cabeAgora() && st.sel.length === st.atv.versiculos.length) trechoSugerido(true);
+  render();
+}
+function escolherEsq(t) { st.tipoEsq = t; render(); }
+function escolherVert(t) { st.tipoVert = t; render(); }
+
+async function copiarPedido() {
+  const t = st.atv.promptDesenho || '';
+  try { await navigator.clipboard.writeText(t); toast('✅ Pedido copiado. Agora abra o ChatGPT e cole.'); }
+  catch (e) {
+    const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); toast('✅ Pedido copiado.'); } catch (e2) { toast('Não consegui copiar. Abra "Ver o pedido" e copie à mão.'); }
+    ta.remove();
+  }
+}
+
+// Reduz o desenho para não pesar o PDF, mantendo qualidade boa de impressão.
+function escolherImagem(input) {
+  const f = input.files && input.files[0]; if (!f) return;
+  toast('⏳ Preparando o desenho...');
+  const url = URL.createObjectURL(f), img = new Image();
+  img.onload = () => {
+    const fator = Math.min(1, 1800 / Math.max(img.width, img.height));
+    const c = document.createElement('canvas'); c.width = Math.round(img.width * fator); c.height = Math.round(img.height * fator);
+    const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height); ctx.drawImage(img, 0, 0, c.width, c.height);
+    st.imagem = c.toDataURL('image/jpeg', 0.9); URL.revokeObjectURL(url); input.value = '';
+    toast('✅ Desenho pronto'); render();
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); input.value = ''; toast('⚠️ Não consegui abrir essa imagem. Tente PNG ou JPG.'); };
+  img.src = url;
+}
+function tirarImagem() { st.imagem = ''; render(); }
+
+function baixar(gabarito) {
+  if (!cabeAgora()) return;
+  try {
+    const tipos = st.layout === 'horizontal' ? [st.tipoEsq, 'pintura'] : [st.tipoVert];
+    const doc = AtividadePDF.gerar({ ...BASE(), layout: st.layout, tipos, gabarito, semente: st.data },
+      { ...st.atv, selecionados: st.sel, imagemPintura: st.imagem });
+    const nome = 'Atividade ' + st.data.split('-').reverse().join('-') + (gabarito ? ' - gabarito' : '') + '.pdf';
+    doc.save(nome);
+    toast('✅ PDF baixado: ' + nome);
+  } catch (e) {
+    console.error(e); toast('⚠️ Não consegui montar o PDF. Mande um feedback para a Talita.');
+  }
+}
+
+render();
+</script>
+</body>
+</html>

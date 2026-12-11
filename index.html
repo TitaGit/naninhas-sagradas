@@ -91,6 +91,8 @@ textarea{resize:vertical;}
 .aviso-dado{color:var(--dourado);font-size:.83rem;font-weight:700;margin-top:8px;}
 .loader{text-align:center;padding:30px;color:var(--cinza);font-size:.9rem;}
 #btn-fb{margin-left:auto;width:40px;height:40px;border-radius:50%;border:2px solid var(--dourado-c);background:transparent;font-size:1.05rem;cursor:pointer;font-family:inherit;flex-shrink:0;}
+#btn-ativ{margin-left:auto;width:40px;height:40px;border-radius:50%;border:2px solid var(--dourado-c);display:flex;align-items:center;justify-content:center;text-decoration:none;font-size:1.05rem;flex-shrink:0;}
+#btn-ativ+#btn-fb{margin-left:0;}
 #btn-ajuda{width:40px;height:40px;border-radius:50%;border:2px solid var(--dourado-c);background:transparent;color:var(--dourado-c);font-size:1.2rem;font-weight:700;cursor:pointer;font-family:inherit;flex-shrink:0;}
 .fb-tipos{display:flex;gap:6px;margin-bottom:12px;}
 .fb-tipos .local{padding:10px 4px;font-size:.82rem;}
@@ -1120,6 +1122,7 @@ window.onload = function() { carregarDados(); };
     <h1>Naninhas Sagradas</h1>
     <p>Evangelização Infantil · Controle de Empréstimo</p>
   </div>
+  <a id="btn-ativ" href="atividades.html" title="Atividades do domingo" aria-label="Atividades do domingo">📄</a>
   <button id="btn-fb" onclick="abrirFeedback()" aria-label="Enviar feedback" title="Enviar feedback">💬</button>
   <button id="btn-ajuda" onclick="abrirOnboarding()" aria-label="Ajuda: como usar" title="Como usar">?</button>
 </header>
