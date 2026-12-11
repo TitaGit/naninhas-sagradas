@@ -281,8 +281,6 @@ const ESTILO_DESENHO = 'Desenho de contorno para colorir, para crianças de 4 a 
 function gerarDesenho(body) {
   const data = String(body.data || '');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) throw new Error('Data inválida');
-  const chave = PropertiesService.getScriptProperties().getProperty('GEMINI_KEY');
-  if (!chave) return { ok: false, erro: 'A chave do gerador de desenho ainda não foi configurada.' };
   const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('atividades');
   if (!sh) return { ok: false, erro: 'Atividade não encontrada.' };
   const rows = sh.getDataRange().getValues();
@@ -293,7 +291,32 @@ function gerarDesenho(body) {
     break;
   }
   if (!pedido) return { ok: false, erro: 'Esta atividade não tem pedido de desenho.' };
-  return pedirImagemAoGemini(chave, ESTILO_DESENHO + pedido);
+  return pedirImagem(ESTILO_DESENHO + pedido);
+}
+
+
+// Provedor de imagem: Cloudflare (gratuito, propriedades CF_ACCOUNT_ID e CF_TOKEN) ou, se não houver, Gemini (GEMINI_KEY)
+function pedirImagem(texto) {
+  const pr = PropertiesService.getScriptProperties();
+  if (pr.getProperty('CF_ACCOUNT_ID') && pr.getProperty('CF_TOKEN')) return pedirImagemACloudflare(pr.getProperty('CF_ACCOUNT_ID'), pr.getProperty('CF_TOKEN'), texto);
+  if (pr.getProperty('GEMINI_KEY')) return pedirImagemAoGemini(pr.getProperty('GEMINI_KEY'), texto);
+  return { ok: false, erro: 'O gerador de desenho ainda não foi configurado.' };
+}
+
+function pedirImagemACloudflare(conta, token, texto) {
+  try {
+    const r = UrlFetchApp.fetch('https://api.cloudflare.com/client/v4/accounts/' + conta + '/ai/run/@cf/black-forest-labs/flux-1-schnell', {
+      method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+      headers: { Authorization: 'Bearer ' + token },
+      payload: JSON.stringify({ prompt: texto, steps: 6 })
+    });
+    const cod = r.getResponseCode(), corpo = r.getContentText();
+    if (cod !== 200) return { ok: false, erro: 'Cloudflare (' + cod + '): ' + corpo.slice(0, 300) };
+    const j = JSON.parse(corpo);
+    const img = j.result && j.result.image;
+    if (!img) return { ok: false, erro: 'Cloudflare respondeu sem imagem: ' + corpo.slice(0, 200) };
+    return { ok: true, mime: 'image/jpeg', base64: img, modelo: 'cloudflare-flux-1-schnell' };
+  } catch (e) { return { ok: false, erro: 'Cloudflare: ' + e }; }
 }
 
 function pedirImagemAoGemini(chave, texto) {
@@ -308,7 +331,7 @@ function pedirImagemAoGemini(chave, texto) {
       });
       const cod = r.getResponseCode();
       const corpo = r.getContentText();
-      if (cod !== 200) { ultimoErro = modelo + ' (' + cod + '): ' + corpo.slice(0, 300); continue; }
+      if (cod !== 200) { ultimoErro += ' | ' + modelo + ' (' + cod + '): ' + corpo.slice(0, 160); continue; }
       const j = JSON.parse(corpo);
       const partes = (j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || [];
       for (let k = 0; k < partes.length; k++) {
@@ -321,10 +344,8 @@ function pedirImagemAoGemini(chave, texto) {
   return { ok: false, erro: ultimoErro };
 }
 
-// Teste manual no editor: escolha testarGemini e clique em Executar. Veja o resultado em Registro de execução.
-function testarGemini() {
-  const chave = PropertiesService.getScriptProperties().getProperty('GEMINI_KEY');
-  if (!chave) { console.log('Falta a propriedade GEMINI_KEY'); return; }
-  const r = pedirImagemAoGemini(chave, ESTILO_DESENHO + 'Um cordeirinho sorrindo com uma cruz pequena ao lado.');
+// Teste manual no editor: escolha testarDesenho e clique em Executar. Veja o resultado em Registro de execução.
+function testarDesenho() {
+  const r = pedirImagem(ESTILO_DESENHO + 'Um cordeirinho sorrindo com uma cruz pequena ao lado.');
   console.log(r.ok ? 'OK com ' + r.modelo + ' (' + r.base64.length + ' caracteres de imagem)' : 'ERRO: ' + r.erro);
 }
