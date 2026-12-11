@@ -57,6 +57,21 @@ textarea{font-size:.88rem;min-height:120px;}
 .carregando{text-align:center;padding:26px 10px;}
 .carregando .pomba{font-size:2.4rem;animation:voa 1.4s ease-in-out infinite;}
 @keyframes voa{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.op{border:2px solid var(--creme2);border-radius:14px;padding:12px;margin-top:12px;background:#fff;}
+.op.destaque{border-color:var(--dourado);}
+.op .rot{font-weight:700;color:var(--azul);font-size:.98rem;display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+.op .tag{font-size:.68rem;background:var(--creme2);color:var(--marrom);border-radius:20px;padding:2px 9px;font-weight:700;}
+.restam{font-size:.8rem;margin-top:6px;color:var(--marrom);text-align:center;}
+.pg{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px dashed var(--creme2);}
+.pg:first-of-type{border-top:none;}
+.pg .n{background:var(--azul);color:#fff;border-radius:50%;width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-size:.8rem;font-weight:700;flex-shrink:0;margin-top:2px;}
+.pg .t{flex:1;font-size:.86rem;line-height:1.4;}
+.pg .t .btn{margin-top:6px;padding:9px 12px;font-size:.84rem;}
+.aviso-ia{background:#fdeceb;border:2px solid #b3261e;color:#7a1a14;border-radius:14px;padding:12px 14px;margin-top:12px;font-size:.88rem;line-height:1.5;}
+.aviso-ia b.t{display:block;color:#b3261e;font-size:.98rem;margin-bottom:4px;}
+.aviso-ia ol{margin:6px 0 8px 18px;}
+.res-desenho{margin-top:10px;text-align:center;}
+.link-peq{background:none;border:none;color:var(--azul2);text-decoration:underline;font-size:.8rem;cursor:pointer;font-family:inherit;padding:6px 0;}
 .prev-img{width:100%;max-width:340px;max-height:420px;object-fit:contain;background:#fff;border-radius:10px;border:1.5px solid var(--creme2);display:block;margin:10px auto 0;cursor:zoom-in;}
 .prev-dica{text-align:center;font-size:.78rem;color:var(--marrom);opacity:.7;margin-top:4px;}
 #zoom{position:fixed;inset:0;background:rgba(20,20,30,.92);z-index:120;display:none;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y pinch-zoom;}
@@ -125,6 +140,8 @@ const st = {
   imagem: '',         // desenho do ChatGPT (fica só neste aparelho)
   carregando: false,
   gerando: false,
+  restantes: 3,       // desenhos que ainda dá para gerar nesta atividade
+  gptAberto: false,
   erro: ''
 };
 
@@ -224,28 +241,55 @@ function telaAtividade() {
 
 const precisaDesenho = () => st.layout === 'horizontal' || st.tipoVert === 'pintura';
 
+const LIMITE_FALHAS = 5;
+const chaveFalhas = () => 'ei_falhas_ia_' + st.data;
+const falhas = () => { try { return Number(localStorage.getItem(chaveFalhas())) || 0; } catch (e) { return 0; } };
+const addFalha = () => { try { localStorage.setItem(chaveFalhas(), String(falhas() + 1)); } catch (e) {} };
+const zerarFalhas = () => { try { localStorage.removeItem(chaveFalhas()); } catch (e) {} };
+
 function telaDesenho() {
   if (!precisaDesenho()) return '';
+  const r = st.restantes, f = falhas(), fora = f >= LIMITE_FALHAS;
+  const abrirGpt = st.gptAberto || r < 3 || f > 0;
+  const aviso = fora ? `<div class="aviso-ia"><b class="t">⚠️ Os serviços de inteligência artificial estão com problema</b>
+      Foram ${f} tentativas sem sucesso. Pode ser uma indisponibilidade dos serviços de desenho. Recomendamos criar o desenho de forma manual:
+      <ol><li>Toque em <b>Folha das crianças</b> mais abaixo. Sem desenho, ela sai com um espaço em branco para desenho livre.</li>
+      <li>Imprima e cole um desenho de colorir que você já tenha, ou desenhe à mão.</li>
+      <li>Avise a Talita que os serviços de desenho estão fora do ar.</li></ol>
+      <button class="link-peq" onclick="zerarFalhas();render()">Já resolveu? Tentar de novo</button></div>` : '';
+  const resultado = st.imagem ? `<div class="res-desenho"><img class="prev-img" src="${st.imagem}" alt="Desenho escolhido" onclick="abrirZoom()">
+      <p class="prev-dica">🔍 Toque no desenho para ampliar</p>
+      <div class="linha-bt"><button class="btn btn-ghost" onclick="tirarImagem()">🗑️ Tirar este desenho</button></div></div>` : '';
   return `<div class="card"><h2><span class="passo">5</span> Desenho para pintar</h2>
-    <p class="sub">O desenho é gerado aqui mesmo. Leva uns 20 segundos.</p>
-    <button class="btn btn-primary btn-full" onclick="gerarDesenho()" ${st.gerando ? 'disabled' : ''}>${st.gerando ? '⏳ Desenhando...' : (st.imagem ? '✨ Gerar outro desenho' : '✨ Gerar o desenho')}</button>
-    <details style="margin:10px 0"><summary>Prefere fazer no ChatGPT?</summary>
-      <ol class="passos-gpt">
-        <li>Toque em <b>Copiar pedido</b>.</li>
-        <li>Toque em <b>Abrir o ChatGPT</b>, cole o pedido e envie.</li>
-        <li>Salve o desenho no celular e volte aqui.</li>
-        <li>Toque em <b>Escolher o desenho</b>.</li>
-      </ol>
-      <div class="linha-bt">
-        <button class="btn btn-ghost" onclick="copiarPedido()">📋 Copiar pedido</button>
-        <a class="btn btn-ghost" href="https://chatgpt.com/" target="_blank" rel="noopener">💬 Abrir o ChatGPT</a>
-      </div>
-    </details>
-    <input type="file" id="img" accept="image/*" class="oculto" onchange="escolherImagem(this)">
-    <button class="btn btn-verde btn-full" onclick="$('img').click()">🖼️ ${st.imagem ? 'Trocar por outro arquivo' : 'Escolher um arquivo do aparelho'}</button>
-    ${st.imagem ? '<img class="prev-img" src="' + st.imagem + '" alt="Desenho escolhido" onclick="abrirZoom()"><p class="prev-dica">🔍 Toque no desenho para ampliar</p><div class="linha-bt"><button class="btn btn-ghost" onclick="tirarImagem()">🗑️ Tirar o desenho</button></div>' : '<p class="sub" style="margin-top:8px">Sem desenho, a folha sai com o espaço para desenho livre.</p>'}
-    <details><summary>Ver o pedido</summary><p style="margin-top:6px;line-height:1.5">${esc(st.atv.promptDesenho || '')}</p></details>
+    <p class="sub">É o desenho do lado direito da folha, para as crianças pintarem. Você tem dois jeitos de criar:</p>
+    ${resultado}
+    ${aviso}
+    <div class="op ${st.imagem ? '' : 'destaque'}">
+      <div class="rot">1️⃣ Gerar aqui <span class="tag">mais rápido</span></div>
+      <p class="sub" style="margin-top:4px">O sistema desenha sozinho em uns 20 segundos. Dá para gerar até 3 desenhos por atividade.</p>
+      <button class="btn btn-primary btn-full" onclick="gerarDesenho()" ${st.gerando || r <= 0 ? 'disabled' : ''}>${st.gerando ? '⏳ Desenhando, aguarde...' : (st.imagem ? '✨ Gerar outro desenho' : '✨ Gerar o desenho')}</button>
+      <p class="restam">${r > 0 ? 'Ainda dá para gerar <b>' + r + '</b> de 3 desenhos.' : '<b>Os 3 desenhos desta atividade já foram usados.</b> Use o ChatGPT (opção 2).'}</p>
+    </div>
+    <div class="op ${st.imagem ? '' : ''}">
+      <div class="rot">2️⃣ Não gostou? Faça no ChatGPT <span class="tag">sem limite</span></div>
+      <details ${abrirGpt ? 'open' : ''} ontoggle="st.gptAberto = this.open"><summary>Ver o passo a passo</summary>
+        <div class="pg"><div class="n">1</div><div class="t">Copie o pedido do desenho.<br><button class="btn btn-ghost" onclick="copiarPedido()">📋 Copiar pedido</button></div></div>
+        <div class="pg"><div class="n">2</div><div class="t">Abra o ChatGPT, cole o pedido e envie.<br><a class="btn btn-ghost" href="https://chatgpt.com/" target="_blank" rel="noopener">💬 Abrir o ChatGPT</a></div></div>
+        <div class="pg"><div class="n">3</div><div class="t">Quando o desenho aparecer, salve a imagem no aparelho.</div></div>
+        <div class="pg"><div class="n">4</div><div class="t">Volte aqui e escolha a imagem salva.<br>
+          <input type="file" id="img" accept="image/*" class="oculto" onchange="escolherImagem(this)">
+          <button class="btn btn-verde" onclick="$('img').click()">🖼️ ${st.imagem ? 'Trocar por outro arquivo' : 'Escolher o desenho'}</button></div></div>
+        <button class="link-peq" onclick="falhouGpt()">Não consegui fazer no ChatGPT</button>
+        <details><summary>Ver o pedido completo</summary><p style="margin-top:6px;line-height:1.5">${esc(st.atv.promptDesenho || '')}</p></details>
+      </details>
+    </div>
+    ${st.imagem ? '' : '<p class="sub" style="margin-top:10px">Sem desenho, a folha sai com espaço em branco para desenho livre.</p>'}
   </div>`;
+}
+
+function falhouGpt() {
+  addFalha(); render();
+  toast(falhas() >= LIMITE_FALHAS ? '⚠️ Vários serviços falharam. Veja a recomendação no passo 5.' : '⚠️ Que pena. Tente de novo mais tarde, ou gere o desenho aqui (opção 1).');
 }
 
 function telaBaixar() {
@@ -267,7 +311,7 @@ async function preparar() {
   st.carregando = true; st.erro = ''; render();
   try {
     const r = await api('getAtividade', { data: st.data });
-    if (r.ok) aplicarAtividade(r.atividade);
+    if (r.ok) { st.restantes = typeof r.desenhosRestantes === 'number' ? r.desenhosRestantes : 3; aplicarAtividade(r.atividade); }
     else if (r.semTexto) st.erro = 'A atividade de ' + dataBR(st.data) + ' está pronta, mas não consegui buscar o texto do Evangelho agora. Tente de novo daqui a pouco.';
     else st.erro = 'A atividade de ' + dataBR(st.data) + ' ainda não foi preparada. Ela fica pronta na segunda-feira à noite da semana do domingo. Se precisar antes, avise a Talita.';
   } catch (e) {
@@ -328,7 +372,8 @@ async function gerarDesenho() {
   st.gerando = true; render();
   try {
     const r = await api('gerarDesenho', { data: st.data });
-    if (!r.ok) throw new Error(r.erro || 'Não consegui gerar o desenho.');
+    if (typeof r.restantes === 'number') st.restantes = r.restantes;
+    if (!r.ok) { const er = new Error(r.erro || 'Não consegui gerar o desenho.'); er.limite = !!r.limite; throw er; }
     await new Promise((ok, no) => {
       const img = new Image();
       img.onload = () => {
@@ -341,10 +386,13 @@ async function gerarDesenho() {
       img.onerror = () => no(new Error('O desenho veio com defeito. Tente gerar de novo.'));
       img.src = 'data:' + (r.mime || 'image/png') + ';base64,' + r.base64;
     });
-    toast('✅ Desenho pronto');
+    zerarFalhas(); toast('✅ Desenho pronto');
   } catch (e) {
     console.error(e);
     const m = String(e.message || '');
+    if (!e.limite) addFalha();
+    if (e.limite) { st.gerando = false; render(); return toast('⚠️ Os 3 desenhos desta atividade já foram usados. Use o ChatGPT (opção 2).'); }
+    if (falhas() >= LIMITE_FALHAS) { st.gerando = false; render(); return toast('⚠️ Os serviços de desenho estão com problema. Veja a recomendação no passo 5.'); }
     toast('⚠️ ' + (/NSFW|8007|recus/i.test(m) ? 'O gerador de desenho recusou este pedido. Toque em Gerar de novo; se repetir, use o ChatGPT (opção logo abaixo).' : /429|quota|limite/i.test(m) ? 'O limite de desenhos de hoje acabou. Use o ChatGPT (opção logo abaixo) ou tente amanhã.' : 'Não consegui gerar o desenho agora. Tente de novo; se repetir, use o ChatGPT (opção logo abaixo).'));
   }
   st.gerando = false; render();
@@ -369,7 +417,7 @@ function escolherImagem(input) {
     const fator = Math.min(1, 1800 / Math.max(img.width, img.height));
     const c = document.createElement('canvas'); c.width = Math.round(img.width * fator); c.height = Math.round(img.height * fator);
     const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height); ctx.drawImage(img, 0, 0, c.width, c.height);
-    st.imagem = c.toDataURL('image/jpeg', 0.9); URL.revokeObjectURL(url); input.value = '';
+    st.imagem = c.toDataURL('image/jpeg', 0.9); zerarFalhas(); URL.revokeObjectURL(url); input.value = '';
     toast('✅ Desenho pronto'); render();
   };
   img.onerror = () => { URL.revokeObjectURL(url); input.value = ''; toast('⚠️ Não consegui abrir essa imagem. Tente PNG ou JPG.'); };

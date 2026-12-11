@@ -234,7 +234,7 @@ function getAtividade(body) {
     }
     if (!texto) return { ok: false, semTexto: true };
     a.versiculos = separarVersiculos(texto);
-    return { ok: true, atividade: a };
+    return { ok: true, atividade: a, desenhosRestantes: desenhosRestantes(data) };
   }
   return { ok: false, semAtividade: true };
 }
@@ -278,9 +278,40 @@ const ESTILO_DESENHO = 'Black and white coloring book page for children aged 4 t
   'No color at all, no gray, no shading, no hatching, no filled areas, no text, no letters, no numbers. ' +
   'Thick, clean, continuous lines. Large simple shapes that are easy to color with crayons. Cheerful cartoon children\'s book style. ';
 
+// Limites do gerador de desenho (por domingo): 3 desenhos prontos e, no máximo, 8 tentativas contando as que falharam.
+const LIMITE_DESENHOS = 3;
+const LIMITE_TENTATIVAS = 8;
+
+function lerContagem(data) {
+  const j = PropertiesService.getScriptProperties().getProperty('desenhos_' + data);
+  try { const c = JSON.parse(j || '{}'); return { ok: Number(c.ok) || 0, tent: Number(c.tent) || 0 }; } catch (e) { return { ok: 0, tent: 0 }; }
+}
+function somarContagem(data, campo) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(5000);
+  try {
+    const c = lerContagem(data); c[campo] = c[campo] + 1;
+    PropertiesService.getScriptProperties().setProperty('desenhos_' + data, JSON.stringify(c));
+    return c;
+  } finally { lock.releaseLock(); }
+}
+function desenhosRestantes(data) {
+  const c = lerContagem(data);
+  if (c.tent >= LIMITE_TENTATIVAS) return 0;
+  return Math.max(0, LIMITE_DESENHOS - c.ok);
+}
+// Para liberar de novo os desenhos de todas as atividades (rode no editor se a equipe esgotar o limite)
+function reiniciarLimiteDesenhos() {
+  const pr = PropertiesService.getScriptProperties(), todas = pr.getKeys();
+  let n = 0;
+  todas.forEach(k => { if (k.indexOf('desenhos_') === 0) { pr.deleteProperty(k); n++; } });
+  console.log('Limites reiniciados: ' + n);
+}
+
 function gerarDesenho(body) {
   const data = String(body.data || '');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) throw new Error('Data inválida');
+  if (desenhosRestantes(data) <= 0) return { ok: false, limite: true, restantes: 0, erro: 'Limite de desenhos desta atividade atingido.' };
   const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('atividades');
   if (!sh) return { ok: false, erro: 'Atividade não encontrada.' };
   const rows = sh.getDataRange().getValues();
@@ -292,7 +323,8 @@ function gerarDesenho(body) {
     break;
   }
   if (!ativ || !(ativ.promptDesenhoEN || ativ.promptDesenho)) return { ok: false, erro: 'Esta atividade não tem pedido de desenho.' };
-  // Tenta o pedido em inglês (o gerador entende melhor e recusa menos) e, se recusar, o original suavizado.
+  somarContagem(data, 'tent');
+  // Tenta o pedido em inglês (o gerador entende melhor e recusa menos) e, se recusar, o original suavizado e traduzido.
   const pedidos = [];
   if (ativ.promptDesenhoEN) pedidos.push(ESTILO_DESENHO + ativ.promptDesenhoEN);
   if (ativ.promptDesenho) {
@@ -303,9 +335,10 @@ function gerarDesenho(body) {
   let ultimo = { ok: false, erro: 'Sem resposta.' };
   for (let i = 0; i < pedidos.length; i++) {
     ultimo = pedirImagem(pedidos[i]);
-    if (ultimo.ok) return ultimo;
-    if (!/NSFW|8007/i.test(String(ultimo.erro))) return ultimo;
+    if (ultimo.ok) { somarContagem(data, 'ok'); ultimo.restantes = desenhosRestantes(data); return ultimo; }
+    if (!/NSFW|8007/i.test(String(ultimo.erro))) break;
   }
+  ultimo.restantes = desenhosRestantes(data);
   return ultimo;
 }
 
