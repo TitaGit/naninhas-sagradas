@@ -94,12 +94,13 @@ textarea{resize:vertical;}
 .modal-footer{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;}
 .aviso-dado{color:var(--dourado);font-size:.83rem;font-weight:700;margin-top:8px;}
 .loader{text-align:center;padding:30px;color:var(--cinza);font-size:.9rem;}
-#btn-fb{margin-left:auto;width:40px;height:40px;border-radius:50%;border:2px solid var(--dourado-c);background:transparent;font-size:1.05rem;cursor:pointer;font-family:inherit;flex-shrink:0;}
-#btn-ativ{margin-left:auto;min-width:58px;height:46px;border-radius:12px;border:2px solid var(--dourado-c);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;text-decoration:none;color:var(--dourado-c);font-family:'EI Sans',Calibri,Carlito,system-ui,sans-serif;font-weight:700;font-size:.64rem;letter-spacing:.2px;flex-shrink:0;padding:0 6px;}
-#btn-ativ svg{width:22px;height:22px;display:block;}
-#btn-ativ+#btn-fb{margin-left:0;}
-#btn-ajuda{width:40px;height:40px;border-radius:50%;border:2px solid var(--dourado-c);background:transparent;color:var(--dourado-c);font-size:1.2rem;font-weight:700;cursor:pointer;font-family:inherit;flex-shrink:0;}
-@media(max-width:420px){header{padding:14px 12px;gap:8px;}header .logo{height:44px;}header h1{font-size:1.08rem;}header p{font-size:.7rem;}#btn-ativ{min-width:52px;height:42px;font-size:.6rem;padding:0 4px;}#btn-ativ svg{width:20px;height:20px;}#btn-fb,#btn-ajuda{width:34px;height:34px;font-size:.95rem;}}
+header .marca{display:flex;align-items:center;gap:12px;min-width:0;text-decoration:none;color:inherit;border-radius:12px;}
+header .marca:active{opacity:.8;}
+.hb{min-width:58px;height:46px;border-radius:12px;border:2px solid var(--dourado-c);background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;color:var(--dourado-c);font-family:'EI Sans',Calibri,Carlito,system-ui,sans-serif;font-weight:700;font-size:.64rem;letter-spacing:.2px;flex-shrink:0;padding:0 6px;cursor:pointer;}
+.hb .hi{font-size:1.1rem;line-height:1;}
+#btn-ajuda{margin-left:auto;}
+#btn-ajuda .hi{width:20px;height:20px;border-radius:50%;border:2px solid var(--dourado-c);font-size:.8rem;display:flex;align-items:center;justify-content:center;}
+@media(max-width:420px){header{padding:14px 12px;gap:8px;}header .logo{height:44px;}header .marca{gap:8px;}header h1{font-size:1.08rem;}header p{font-size:.7rem;}.hb{min-width:50px;height:42px;font-size:.58rem;padding:0 3px;}}
 .fb-tipos{display:flex;gap:6px;margin-bottom:12px;}
 .fb-tipos .local{padding:10px 4px;font-size:.82rem;}
 #fb-prev{margin:8px 0 0;display:none;}
@@ -384,7 +385,7 @@ const ONB_PASSOS = [
   { aba: 'historico', sel: '.stats', t: 'As bolinhas', h: 'Mostram quantas estão <b>Emprestadas</b>, <b>Em atraso</b> e <b>Devolvidas</b>. Toque em uma para abrir o Histórico já filtrado.' },
   { aba: 'historico', sel: '.filtros', t: 'Histórico e filtros', h: 'Na aba <b>Histórico</b> você filtra por situação e por local. Em cada cartão: <b>Lembrete</b> avisa a família, <b>Devolvida</b> registra a volta e <b>Editar</b> corrige um registro.<br><br>O botão <b>Cobrança</b> fica cinza e só libera depois do domingo de devolução, se a naninha ainda não voltou. A mensagem pede a naninha de volta para ajudar outros lares a evangelizar.' },
   { aba: 'historico', sel: '.busca', t: 'Busca', h: 'Procure por criança, santo ou responsável.' },
-  { aba: 'registrar', e: '🙏', t: 'Pronto!', h: 'Para rever este tour, toque no <b>?</b> no topo da tela. Para contar um problema ou mandar uma ideia (pode anexar um print), toque no <b>💬</b> ao lado.<br><br>Se aparecer <b>"Não salvou"</b>, o registro <b>não foi gravado</b>. Tente de novo e, se continuar, avise a Talita.' }
+  { aba: 'registrar', e: '🙏', t: 'Pronto!', h: 'Para rever este tour, toque em <b>Como usar</b> no topo da tela. Para contar um problema ou mandar uma ideia (pode anexar um print), toque em <b>Feedback</b>, ao lado.<br><br>Se aparecer <b>"Não salvou"</b>, o registro <b>não foi gravado</b>. Tente de novo e, se continuar, avise a Talita.' }
 ];
 let onbPasso = 0;
 const onbVisto = () => { try { return localStorage.getItem('naninhas_onb') === '1'; } catch (e) { return false; } };
@@ -1123,14 +1124,15 @@ window.onload = function() { carregarDados(); };
 </script>
 
 <header>
-  <img class="logo" src="atividades/logo-ei.jpg" alt="Evangelização Infantil - Paróquia São Francisco de Assis">
-  <div class="titulo">
-    <h1>Evangelização Infantil</h1>
-    <p>Naninhas · Controle de Empréstimo</p>
-  </div>
-  <a id="btn-ativ" href="./" title="Voltar ao início" aria-label="Voltar ao início"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11 12 4l8 7"/><path d="M6 10v10h12V10"/><path d="M10 20v-6h4v6"/></svg><span>Início</span></a>
-  <button id="btn-fb" onclick="abrirFeedback()" aria-label="Enviar feedback" title="Enviar feedback">💬</button>
-  <button id="btn-ajuda" onclick="abrirOnboarding()" aria-label="Ajuda: como usar" title="Como usar">?</button>
+  <a class="marca" href="./" title="Ir para o início" aria-label="Evangelização Infantil: ir para o início">
+    <img class="logo" src="atividades/logo-ei.jpg" alt="Evangelização Infantil - Paróquia São Francisco de Assis">
+    <div class="titulo">
+      <h1>Evangelização Infantil</h1>
+      <p>Naninhas · Controle de Empréstimo</p>
+    </div>
+  </a>
+  <button id="btn-ajuda" class="hb" onclick="abrirOnboarding()" aria-label="Como usar: rever o tour" title="Como usar"><span class="hi">?</span><span>Como usar</span></button>
+  <button id="btn-fb" class="hb" onclick="abrirFeedback()" aria-label="Enviar feedback" title="Enviar feedback"><span class="hi">💬</span><span>Feedback</span></button>
 </header>
 
 <div id="onb" role="dialog" aria-modal="true" aria-labelledby="onb-titulo">
