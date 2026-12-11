@@ -13,9 +13,13 @@
 *{box-sizing:border-box;margin:0;padding:0;}
 body{font-family:system-ui,-apple-system,sans-serif;background:var(--creme);min-height:100vh;color:var(--marrom);}
 header{background:linear-gradient(135deg,var(--azul),var(--azul2));padding:16px 18px;display:flex;align-items:center;gap:12px;box-shadow:0 4px 20px rgba(0,0,0,0.2);}
-header .icon{font-size:1.8rem;}
-header h1{font-family:Georgia,serif;color:var(--dourado-c);font-size:1.15rem;}
-header p{color:rgba(255,255,255,.6);font-size:.75rem;margin-top:2px;}
+@font-face{font-family:'EI Sans';src:url('atividades/EISans-regular.ttf') format('truetype');font-weight:400;font-display:swap;}
+@font-face{font-family:'EI Sans';src:url('atividades/EISans-bold.ttf') format('truetype');font-weight:700;font-display:swap;}
+header{font-family:'EI Sans',Calibri,Carlito,system-ui,sans-serif;}
+header .logo{height:50px;width:auto;border-radius:10px;background:#fff;padding:3px;flex-shrink:0;display:block;}
+header .titulo{min-width:0;}
+header h1{font-family:'EI Sans',Calibri,Carlito,system-ui,sans-serif;font-weight:700;color:var(--dourado-c);font-size:1.25rem;line-height:1.1;}
+header p{color:rgba(255,255,255,.65);font-size:.78rem;margin-top:3px;}
 header a{margin-left:auto;color:#fff;text-decoration:none;font-size:.78rem;font-weight:700;background:rgba(255,255,255,.15);padding:8px 12px;border-radius:10px;white-space:nowrap;}
 .main{padding:16px;max-width:680px;margin:0 auto;}
 .card{background:var(--branco);border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:0 2px 10px rgba(90,58,26,.08);}
@@ -63,8 +67,8 @@ details summary{cursor:pointer;color:var(--azul2);font-weight:700;}
 </head>
 <body>
 <header>
-  <div class="icon">🕊️</div>
-  <div>
+  <img class="logo" src="atividades/logo-ei.jpg" alt="Evangelização Infantil - Paróquia São Francisco de Assis">
+  <div class="titulo">
     <h1>Atividades do Domingo</h1>
     <p>Evangelização Infantil · PSFA</p>
   </div>

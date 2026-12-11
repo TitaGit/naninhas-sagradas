@@ -13,9 +13,13 @@
 *{box-sizing:border-box;margin:0;padding:0;}
 body{font-family:system-ui,-apple-system,sans-serif;background:var(--creme);min-height:100vh;}
 header{background:linear-gradient(135deg,var(--azul),var(--azul2));padding:18px 20px;display:flex;align-items:center;gap:12px;box-shadow:0 4px 20px rgba(0,0,0,0.2);}
-header .icon{font-size:1.9rem;}
-header h1{font-family:Georgia,serif;color:var(--dourado-c);font-size:1.25rem;letter-spacing:.5px;}
-header p{color:rgba(255,255,255,.55);font-size:.75rem;margin-top:2px;}
+@font-face{font-family:'EI Sans';src:url('atividades/EISans-regular.ttf') format('truetype');font-weight:400;font-display:swap;}
+@font-face{font-family:'EI Sans';src:url('atividades/EISans-bold.ttf') format('truetype');font-weight:700;font-display:swap;}
+header{font-family:'EI Sans',Calibri,Carlito,system-ui,sans-serif;}
+header .logo{height:50px;width:auto;border-radius:10px;background:#fff;padding:3px;flex-shrink:0;display:block;}
+header .titulo{min-width:0;}
+header h1{font-family:'EI Sans',Calibri,Carlito,system-ui,sans-serif;font-weight:700;color:var(--dourado-c);font-size:1.3rem;letter-spacing:.3px;line-height:1.1;}
+header p{color:rgba(255,255,255,.6);font-size:.78rem;margin-top:3px;line-height:1.2;}
 .stats{display:flex;gap:8px;padding:12px 16px;background:var(--branco);border-bottom:1px solid var(--creme2);flex-wrap:wrap;}
 .locais{display:flex;gap:8px;}
 .local{flex:1;border:2px solid var(--creme2);background:var(--branco);color:var(--marrom);border-radius:12px;padding:12px;font-weight:700;font-size:.9rem;cursor:pointer;font-family:inherit;}
@@ -91,9 +95,11 @@ textarea{resize:vertical;}
 .aviso-dado{color:var(--dourado);font-size:.83rem;font-weight:700;margin-top:8px;}
 .loader{text-align:center;padding:30px;color:var(--cinza);font-size:.9rem;}
 #btn-fb{margin-left:auto;width:40px;height:40px;border-radius:50%;border:2px solid var(--dourado-c);background:transparent;font-size:1.05rem;cursor:pointer;font-family:inherit;flex-shrink:0;}
-#btn-ativ{margin-left:auto;width:40px;height:40px;border-radius:50%;border:2px solid var(--dourado-c);display:flex;align-items:center;justify-content:center;text-decoration:none;font-size:1.05rem;flex-shrink:0;}
+#btn-ativ{margin-left:auto;min-width:58px;height:46px;border-radius:12px;border:2px solid var(--dourado-c);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;text-decoration:none;color:var(--dourado-c);font-family:'EI Sans',Calibri,Carlito,system-ui,sans-serif;font-weight:700;font-size:.64rem;letter-spacing:.2px;flex-shrink:0;padding:0 6px;}
+#btn-ativ svg{width:22px;height:22px;display:block;}
 #btn-ativ+#btn-fb{margin-left:0;}
 #btn-ajuda{width:40px;height:40px;border-radius:50%;border:2px solid var(--dourado-c);background:transparent;color:var(--dourado-c);font-size:1.2rem;font-weight:700;cursor:pointer;font-family:inherit;flex-shrink:0;}
+@media(max-width:420px){header{padding:14px 12px;gap:8px;}header .logo{height:44px;}header h1{font-size:1.08rem;}header p{font-size:.7rem;}#btn-ativ{min-width:52px;height:42px;font-size:.6rem;padding:0 4px;}#btn-ativ svg{width:20px;height:20px;}#btn-fb,#btn-ajuda{width:34px;height:34px;font-size:.95rem;}}
 .fb-tipos{display:flex;gap:6px;margin-bottom:12px;}
 .fb-tipos .local{padding:10px 4px;font-size:.82rem;}
 #fb-prev{margin:8px 0 0;display:none;}
@@ -1117,12 +1123,12 @@ window.onload = function() { carregarDados(); };
 </script>
 
 <header>
-  <div class="icon">🕊️</div>
-  <div>
+  <img class="logo" src="atividades/logo-ei.jpg" alt="Evangelização Infantil - Paróquia São Francisco de Assis">
+  <div class="titulo">
     <h1>Naninhas Sagradas</h1>
     <p>Evangelização Infantil · Controle de Empréstimo</p>
   </div>
-  <a id="btn-ativ" href="atividades.html" title="Atividades do domingo" aria-label="Atividades do domingo">📄</a>
+  <a id="btn-ativ" href="atividades.html" title="Atividades do domingo" aria-label="Atividades do domingo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h6"/><path d="M13.5 3 18 7.5V10"/><path d="M13.5 3v3.5a1 1 0 0 0 1 1H18"/><path d="M8.5 12h4M8.5 15.5h2.5"/><path d="m20.4 11.6-6.9 6.9-.9 3 3-.9 6.9-6.9a1.4 1.4 0 0 0 0-2 1.4 1.4 0 0 0-2.1-.1z"/></svg><span>Atividades</span></a>
   <button id="btn-fb" onclick="abrirFeedback()" aria-label="Enviar feedback" title="Enviar feedback">💬</button>
   <button id="btn-ajuda" onclick="abrirOnboarding()" aria-label="Ajuda: como usar" title="Como usar">?</button>
 </header>
