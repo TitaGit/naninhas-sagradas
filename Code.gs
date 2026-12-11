@@ -274,9 +274,9 @@ function separarVersiculos(texto) {
 // ---------- Desenho para pintar (Gemini) ----------
 // Chave guardada em Configurações do projeto > Propriedades do script > GEMINI_KEY
 const MODELOS_IMAGEM = ['gemini-3.1-flash-image', 'gemini-2.5-flash-image', 'gemini-3.1-flash-lite-image'];
-const ESTILO_DESENHO = 'Desenho de contorno para colorir, para crianças de 4 a 9 anos. Traço preto contínuo, grosso e limpo, ' +
-  'fundo totalmente branco, sem sombreamento, sem preenchimento cinza, sem texto, sem letras, sem números. ' +
-  'Formas simples e grandes, fáceis de pintar com giz de cera. Todos os personagens com expressão alegre, no estilo cartoon infantil. ';
+const ESTILO_DESENHO = 'Black and white coloring book page for children aged 4 to 9. Pure black outlines only on a pure white background. ' +
+  'No color at all, no gray, no shading, no hatching, no filled areas, no text, no letters, no numbers. ' +
+  'Thick, clean, continuous lines. Large simple shapes that are easy to color with crayons. Cheerful cartoon children\'s book style. ';
 
 function gerarDesenho(body) {
   const data = String(body.data || '');
