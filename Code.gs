@@ -284,16 +284,38 @@ function gerarDesenho(body) {
   const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('atividades');
   if (!sh) return { ok: false, erro: 'Atividade não encontrada.' };
   const rows = sh.getDataRange().getValues();
-  let pedido = '';
+  let ativ = null;
   for (let i = rows.length - 1; i >= 1; i--) {
     if (String(valor(rows[i][0])) !== data) continue;
-    try { pedido = String(JSON.parse(rows[i][2]).promptDesenho || ''); } catch (e) {}
+    try { ativ = JSON.parse(rows[i][2]); } catch (e) {}
+    if (ativ && !ativ.promptDesenhoEN) ativ.promptDesenhoEN = String(rows[i][4] || '');   // coluna E: pedido em inglês
     break;
   }
-  if (!pedido) return { ok: false, erro: 'Esta atividade não tem pedido de desenho.' };
-  return pedirImagem(ESTILO_DESENHO + pedido);
+  if (!ativ || !(ativ.promptDesenhoEN || ativ.promptDesenho)) return { ok: false, erro: 'Esta atividade não tem pedido de desenho.' };
+  // Tenta o pedido em inglês (o gerador entende melhor e recusa menos) e, se recusar, o original suavizado.
+  const pedidos = [];
+  if (ativ.promptDesenhoEN) pedidos.push(ESTILO_DESENHO + ativ.promptDesenhoEN);
+  if (ativ.promptDesenho) {
+    const suave = suavizarPedido(ativ.promptDesenho);
+    try { pedidos.push(ESTILO_DESENHO + LanguageApp.translate(suave, 'pt', 'en')); } catch (e) {}
+    pedidos.push(ESTILO_DESENHO + suave);
+  }
+  let ultimo = { ok: false, erro: 'Sem resposta.' };
+  for (let i = 0; i < pedidos.length; i++) {
+    ultimo = pedirImagem(pedidos[i]);
+    if (ultimo.ok) return ultimo;
+    if (!/NSFW|8007/i.test(String(ultimo.erro))) return ultimo;
+  }
+  return ultimo;
 }
 
+// Troca termos que o filtro do gerador costuma confundir (pele, nu, sangue...) por equivalentes neutros.
+function suavizarPedido(t) {
+  return String(t)
+    .replace(/pele de camelo/gi, 'tecido marrom de camelo').replace(/\bpele\b/gi, 'tecido')
+    .replace(/bra[çc]os abertos/gi, 'mãos para o alto').replace(/\bcorpo\b/gi, 'figura')
+    .replace(/batiz\w+/gi, 'abençoando com água');
+}
 
 // Provedor de imagem: Cloudflare (gratuito, propriedades CF_ACCOUNT_ID e CF_TOKEN) ou, se não houver, Gemini (GEMINI_KEY)
 function pedirImagem(texto) {
