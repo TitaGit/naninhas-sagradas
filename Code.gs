@@ -22,6 +22,8 @@ function doPost(e) {
     const codigo = PropertiesService.getScriptProperties().getProperty('CODIGO');
     if (!codigo || normalizar(body.token) !== normalizar(codigo)) throw new Error('Não autorizado');
 
+    if (body.action === 'logErro') return resposta(registrarErro(body.data));
+
     // Atividades: só leitura (e o cache do texto do Evangelho), fora da trava dos empréstimos.
     if (body.action === 'getAtividade') return resposta(getAtividade(body));
     if (body.action === 'gerarDesenho') return resposta(gerarDesenho(body));
