@@ -43,6 +43,20 @@ textarea{resize:vertical;min-height:130px;line-height:1.35;}
 .btn-primary{background:var(--azul);color:var(--branco);}
 .btn-primary:disabled{opacity:.45;cursor:not-allowed;}
 .dica{text-align:center;font-size:.8rem;opacity:.7;margin-top:10px;line-height:1.4;}
+.ia{background:var(--branco);border:1.5px solid var(--dourado-c);border-radius:14px;padding:13px;margin-bottom:14px;}
+.ia .field{margin-bottom:10px;}
+.btn-ia{background:var(--dourado);color:#fff;padding:12px;}
+.btn-ia:disabled{opacity:.45;cursor:not-allowed;}
+.btn-sec{background:var(--creme2);color:var(--marrom);padding:12px;}
+.sug{display:none;margin-top:12px;border-top:1px solid var(--creme2);padding-top:12px;}
+.sug.on{display:block;}
+.sug b{font-size:.78rem;text-transform:uppercase;letter-spacing:1px;color:var(--dourado);}
+.sug p{margin:8px 0 12px;line-height:1.45;white-space:pre-wrap;}
+.sug .acoes{display:flex;gap:8px;}
+.ia-msg{display:none;margin-top:10px;font-size:.84rem;line-height:1.4;}
+.ia-msg.on{display:block;}
+.ia-msg.erro{color:var(--vermelho);font-weight:700;}
+.ia-msg input{margin:8px 0;}
 .voltar{display:inline-block;margin-bottom:12px;color:var(--azul2);font-weight:700;font-size:.88rem;text-decoration:none;}
 </style>
 </head>
@@ -66,9 +80,26 @@ textarea{resize:vertical;min-height:130px;line-height:1.35;}
     <input type="text" id="titulo" maxlength="60" placeholder="Ex.: Recesso da Evangelização Infantil" autocomplete="off">
   </div>
 
+  <div class="ia">
+    <div class="field">
+      <div class="label"><span>O que você quer avisar?</span><small id="c-ped">0/100</small></div>
+      <input type="text" id="pedido" maxlength="100" placeholder="Ex.: sem encontro dias 28/12 e 04/01, voltamos 11/01" autocomplete="off">
+    </div>
+    <button class="btn btn-ia" id="gerar" disabled>✨ Escrever o aviso pra mim</button>
+    <div class="ia-msg" id="ia-msg" role="status"></div>
+    <div class="sug" id="sug">
+      <b>Que tal assim?</b>
+      <p id="sug-txt"></p>
+      <div class="acoes">
+        <button class="btn btn-sec" id="outro">Fazer outro</button>
+        <button class="btn btn-primary" id="usar">Gostei, usar</button>
+      </div>
+    </div>
+  </div>
+
   <div class="field">
     <div class="label"><span>Aviso</span><small id="c-txt"></small></div>
-    <textarea id="texto" maxlength="500" placeholder="Ex.: Não teremos encontros nos domingos 28/12 e 04/01. Voltamos no dia 11/01. Boas festas a todas as famílias!"></textarea>
+    <textarea id="texto" maxlength="500" placeholder="O texto aprovado aparece aqui e você pode mexer nele. Se preferir, escreva direto."></textarea>
   </div>
 
   <div class="field">
@@ -235,6 +266,61 @@ textarea{resize:vertical;min-height:130px;line-height:1.35;}
     const nome = (d.titulo || 'aviso').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'aviso';
     doc.save('Aviso-' + nome + '.pdf');
   }
+
+  // ---------- texto escrito com IA ----------
+  const API_URL = 'https://script.google.com/macros/s/AKfycbznzKwTd9e80aNLDZA7lOj6_yxuIxN3YIDai63FWZFUa0a0XeTHjT5L-yeUuWWyelzWDw/exec';
+  const lerCodigo = () => { try { return localStorage.getItem('naninhas_codigo') || ''; } catch (e) { return ''; } };
+  let codigoDigitado = '', gerando = false;
+
+  function msg(texto, erro) {
+    const e = $('ia-msg'); e.textContent = texto || '';
+    e.className = 'ia-msg' + (texto ? ' on' : '') + (erro ? ' erro' : '');
+    return e;
+  }
+  function pedirCodigo(texto) {
+    const e = msg(texto, false);
+    const i = document.createElement('input'); i.type = 'text'; i.placeholder = 'Código da equipe'; i.autocapitalize = 'off';
+    const b = document.createElement('button'); b.className = 'btn btn-sec'; b.textContent = 'Continuar';
+    b.onclick = () => { if (i.value.trim()) { codigoDigitado = i.value.trim(); gerar(); } };
+    e.append(i, b);
+  }
+  function botoes() {
+    $('gerar').disabled = gerando || !$('pedido').value.trim();
+    $('outro').disabled = $('usar').disabled = gerando;
+    $('gerar').textContent = gerando ? 'Escrevendo...' : '✨ Escrever o aviso pra mim';
+    $('c-ped').textContent = $('pedido').value.length + '/100';
+  }
+  async function gerar() {
+    if (gerando || !$('pedido').value.trim()) return;
+    const token = codigoDigitado || lerCodigo();
+    if (!token) return pedirCodigo('Digite o código da equipe para usar a escrita automática.');
+    if (!navigator.onLine) return msg('Sem internet agora. Você pode escrever o aviso direto no campo abaixo.', true);
+    gerando = true; msg(''); botoes();
+    try {
+      const res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' },
+        body: JSON.stringify({ action: 'gerarAviso', token, titulo: $('titulo').value, pedido: $('pedido').value }) });
+      const out = await res.json();
+      if (out.error === 'Não autorizado') { codigoDigitado = ''; pedirCodigo('Esse código não bateu. Tente de novo.'); return; }
+      if (!out.ok || !out.texto) throw new Error(out.erro || out.error);
+      try { localStorage.setItem('naninhas_codigo', token); } catch (e) {}
+      $('sug-txt').textContent = out.texto;
+      $('sug').classList.add('on');
+    } catch (e) {
+      console.warn(e);
+      msg('Não consegui escrever agora. Tente de novo ou escreva o aviso direto no campo abaixo.', true);
+    } finally {
+      gerando = false; botoes();
+    }
+  }
+  $('pedido').addEventListener('input', botoes);
+  $('gerar').addEventListener('click', gerar);
+  $('outro').addEventListener('click', gerar);
+  $('usar').addEventListener('click', () => {
+    $('texto').value = $('sug-txt').textContent;
+    $('sug').classList.remove('on');
+    atualizar();
+    document.querySelector('.prev-wrap').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
 
   let salvo = null;
   try { salvo = JSON.parse(localStorage.getItem(CHAVE) || 'null'); } catch (e) {}
