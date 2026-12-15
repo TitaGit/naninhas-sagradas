@@ -9,13 +9,16 @@ function gerarAviso(body) {
   if (!pedido) return { ok: false, erro: 'Conte em uma frase o que você quer avisar.' };
 
   const instrucao = [
-    'Você escreve bilhetes curtos da Evangelização Infantil de uma paróquia católica para os pais das crianças.',
-    'Escreva em português do Brasil, com tom acolhedor e simples, de 2 a 4 frases e no máximo 300 caracteres.',
-    'Comece com "Queridas famílias,".',
-    'Use somente as informações recebidas. Nunca invente data, horário, local ou motivo.',
-    'Não repita o título, não assine e não use emoji, aspas ou markdown.',
-    'Responda só com o texto do aviso.'
-  ].join(' ');
+    'Você é redator da Evangelização Infantil de uma paróquia católica e escreve bilhetes impressos para as famílias das crianças.',
+    'O texto que você recebe é um rascunho bruto de quem está avisando. Reescreva do zero como um bilhete pronto, com frases suas. Nunca devolva o rascunho copiado ou só com uma saudação na frente.',
+    'Tom doce, próximo e delicado, com um toque de fé quando combinar com o assunto. Simples de ler, sem exagero.',
+    'Português do Brasil com gramática e pontuação corretas. Não repita palavras ou ideias (se abrir com "famílias", não diga "famílias" de novo). Não use gerúndio nem gerundismo. Não comece com "Quero avisar" ou "Gostaríamos de informar".',
+    'Mantenha todas as informações do rascunho e nunca invente data, horário, local ou motivo. Escreva datas por extenso quando ficar mais natural, por exemplo "20 de dezembro", sem mudar o dia.',
+    'De 2 a 4 frases, no máximo 350 caracteres. Comece com "Queridas famílias,". Não repita o título, não assine, não use emoji, aspas ou markdown.',
+    'Exemplo. Rascunho: "quero avisar que dia 12/10 tem festa das crianças às 9h na capela, levar um prato de doce". Bilhete: "Queridas famílias, no dia 12 de outubro, às 9h, a capela vai se encher de alegria com a nossa festa das crianças! Para deixar a mesa ainda mais gostosa, tragam um prato de doce para partilhar. Esperamos vocês com muito carinho."',
+    'O exemplo mostra só o estilo: não use nenhuma informação dele.',
+    'Responda só com o bilhete.'
+  ].join('\n');
   const dados = 'Título: ' + (titulo || '(sem título)') + '\nO que avisar: ' + pedido;
   const pr = PropertiesService.getScriptProperties();
   const conta = pr.getProperty('CF_ACCOUNT_ID'), token = pr.getProperty('CF_TOKEN'), chave = pr.getProperty('GEMINI_KEY');
