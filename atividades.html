@@ -105,6 +105,12 @@ textarea{font-size:.88rem;min-height:120px;}
 .mini i{flex:1;border:2px dashed currentColor;border-radius:3px;opacity:.55;}
 .slot{display:block;margin-top:12px;}
 .slot span{display:block;font-weight:700;font-size:.9rem;margin-bottom:6px;}
+.niveis{display:flex;gap:8px;margin-top:8px;}
+.niveis button{flex:1;padding:9px 6px;border-radius:10px;border:1.5px solid var(--creme2);background:#fff;font-family:inherit;color:inherit;cursor:pointer;}
+.niveis button.ativo{border-color:#b8942b;background:#fff8e6;box-shadow:0 0 0 1px #b8942b;}
+.niveis b{display:block;font-size:.9rem;}
+.niveis small{display:block;font-size:.75rem;opacity:.65;margin-top:2px;}
+.todas{font-size:.8rem;opacity:.65;margin-top:6px;}
 .slot select{width:100%;padding:12px;border-radius:10px;border:1.5px solid var(--creme2);background:#fff;font-size:1rem;font-family:inherit;color:inherit;}
 .res-desenho{margin-top:10px;text-align:center;}
 .link-peq{background:none;border:none;color:var(--azul2);text-decoration:underline;font-size:.8rem;cursor:pointer;font-family:inherit;padding:6px 0;}
@@ -193,9 +199,8 @@ const st = {
   atv: null,          // conteúdo vindo do Claude
   sel: [],            // versículos escolhidos
   layout: 'horizontal',
-  nivel: 'g',         // 'p' = 4 a 6 anos, 'g' = 7 a 9 anos
   slots: { horizontal: ['labirintoLetras', 'pintura'], vertical: ['pintura', ''] },
-  trocarAberto: false,
+  niveis: { horizontal: ['g', 'p'], vertical: ['g', 'p'] },   // por espaço: 'p' = 4 a 6 anos, 'g' = 7 a 9
   imagem: '',         // desenho do ChatGPT (fica só neste aparelho)
   carregando: false,
   gerando: false,
@@ -237,7 +242,7 @@ const ONB_PASSOS = [
   { sel: '#app .btn-primary', t: 'Abrir a atividade', h: 'Toque aqui. O app busca o Evangelho e a atividade do domingo. Leva alguns segundos. As atividades ficam prontas na <b>segunda-feira à noite</b> da semana do domingo.' },
   { e: '📜', t: 'Evangelho', h: 'Aparece o Evangelho do dia. A folha tem espaço limitado, então o app já marca o <b>trecho principal</b>. Toque nos versículos para marcar ou desmarcar. Um aviso diz se o trecho <b>cabe na folha</b>.' },
   { e: '📄', t: 'Formato da folha', h: '<b>Deitada</b>: 2 espaços, um de cada lado.<br><b>Em pé</b>: 1 atividade na folha toda, ou 2, uma em cima da outra.' },
-  { e: '🧩', t: 'Atividades', h: 'Escolha a <b>idade das crianças</b>. A folha já vem montada. Se quiser outras atividades, toque em <b>Trocar as atividades</b>. Se não quiser mexer em nada, é só baixar.' },
+  { e: '🧩', t: 'Atividades', h: 'A folha já vem montada. Se quiser, troque a atividade de cada espaço e diga se ela é para os <b>pequenos</b> ou para os <b>grandes</b>. Se não quiser mexer em nada, é só baixar.' },
   { e: '🎨', t: 'Desenho para pintar', h: 'Toque em <b>Gerar o desenho</b>: ele é criado aqui, em preto e branco, e dá para <b>ampliar</b> com um toque. Cada atividade permite <b>3 desenhos</b>. Se não gostar, use a opção do <b>ChatGPT</b>, logo abaixo, que não tem limite.' },
   { e: '🖨️', t: 'Baixar', h: 'Baixe a <b>Folha das crianças</b> (A4, para imprimir) e o <b>Gabarito e explicação</b>, com as respostas e uma página sobre o Evangelho para quem vai conduzir.' },
   { e: '🙏', t: 'Pronto!', h: 'Para rever este tour, toque em <b>Como usar</b> no topo da tela. Para voltar ao início, toque no <b>logo ou no nome</b> "Evangelização Infantil".<br><br>Se algo vier estranho, mande um <b>Feedback</b> pelo app das Naninhas. A Talita ajusta.' }
@@ -354,22 +359,20 @@ const tiposDaFolha = () => st.slots[st.layout].filter(Boolean);
 const nomeTipo = id => (TIPOS_FOLHA.find(t => t[0] === id) || [id, id])[1];
 
 function telaAtividade() {
-  const deitada = st.layout === 'horizontal', s = st.slots[st.layout];
-  const rotulos = deitada ? ['Do lado esquerdo', 'Do lado direito'] : ['Em cima', 'Embaixo'];
-  const select = i => `<label class="slot"><span>${rotulos[i]}</span><select onchange="escolherSlot(${i}, this.value)">
-    ${!deitada && i === 1 ? `<option value="" ${s[1] ? '' : 'selected'}>Nada (uma atividade na folha toda)</option>` : ''}
+  const deitada = st.layout === 'horizontal', s = st.slots[st.layout], nv = st.niveis[st.layout];
+  const rotulos = deitada ? ['Do lado esquerdo', 'Do lado direito'] : [s[1] ? 'Em cima' : 'Na folha toda', 'Embaixo'];
+  const espaco = i => `<div class="slot"><label><span>${rotulos[i]}</span><select onchange="escolherSlot(${i}, this.value)">
+    ${!deitada && i === 1 ? `<option value="" ${s[1] ? '' : 'selected'}>Nada (deixar uma atividade só)</option>` : ''}
     ${tiposDisponiveis().map(([id, nome]) => `<option value="${id}" ${s[i] === id ? 'selected' : ''}>${nome}</option>`).join('')}
-  </select></label>`;
+    </select></label>
+    ${!s[i] ? '' : ['pintura', 'desenhoLivre'].indexOf(s[i]) >= 0 ? '<p class="todas">Serve para todas as idades</p>'
+      : `<div class="niveis">${[['p', '★ Pequenos', '4 a 6 anos'], ['g', '★★ Grandes', '7 a 9 anos']].map(([id, nome, obs]) =>
+        `<button type="button" class="${nv[i] === id ? 'ativo' : ''}" aria-pressed="${nv[i] === id}" onclick="escolherNivel(${i}, '${id}')"><b>${nome}</b><small>${obs}</small></button>`).join('')}</div>`}
+  </div>`;
   return `<div class="card"><h2><span class="passo">4</span> Atividades</h2>
-    <p class="sub">Para que idade é a folha?</p>
-    ${botoes([['p', '🐣', '4 a 6 anos', 'mais fácil'], ['g', '🦉', '7 a 9 anos', 'mais difícil']], st.nivel, 'escolherNivel')}
-    <div class="aviso info" style="margin-top:12px">${deitada
-      ? 'A folha deitada tem <b>2 espaços</b>:'
-      : s[1] ? 'A folha em pé vai com <b>2 atividades</b>, uma em cima da outra:' : 'A folha em pé vai com <b>1 atividade</b>, na folha toda. Se quiser juntar outra, toque em Trocar as atividades.'}
-      ${s.map((t, i) => t ? '<br>' + (deitada || s[1] ? rotulos[i] + ': ' : '') + '<b>' + nomeTipo(t) + '</b>' : '').join('')}</div>
-    <details ${st.trocarAberto ? 'open' : ''} ontoggle="st.trocarAberto = this.open"><summary>Trocar as atividades</summary>
-      ${select(0)}${select(1)}
-    </details></div>`;
+    <p class="sub">${deitada ? 'A folha deitada tem <b>2 espaços</b>.' : s[1] ? 'A folha em pé vai com <b>2 atividades</b>.' : 'A folha em pé vai com <b>1 atividade</b>. Se quiser, junte outra em <b>Embaixo</b>.'}
+    Turma misturada? Deixe uma atividade para os pequenos e outra para os grandes. Todos recebem a mesma folha, e as estrelinhas mostram qual é de quem.</p>
+    ${espaco(0)}${espaco(1)}</div>`;
 }
 
 const precisaDesenho = () => tiposDaFolha().indexOf('pintura') >= 0;
@@ -473,12 +476,13 @@ function escolherLayout(l) {
   if (!cabeAgora() && st.sel.length === st.atv.versiculos.length) trechoSugerido(true);
   render();
 }
-function escolherNivel(n) { st.nivel = n; render(); }
+function escolherNivel(i, n) { st.niveis[st.layout][i] = n; render(); }
 function escolherSlot(i, t) {
   const s = st.slots[st.layout], o = 1 - i;
-  if (t && s[o] === t) s[o] = s[i];   // escolheu a que já estava no outro espaço: as duas trocam de lugar
+  const nv = st.niveis[st.layout];
+  if (t && s[o] === t) { s[o] = s[i]; nv.reverse(); }   // escolheu a que já estava no outro espaço: as duas trocam de lugar
   s[i] = t;
-  if (!s[0]) { s[0] = s[1]; s[1] = ''; }
+  if (!s[0]) { s[0] = s[1]; s[1] = ''; nv.reverse(); }
   render();
 }
 
@@ -572,7 +576,7 @@ function tirarImagem() { st.imagem = ''; render(); }
 function baixar(gabarito) {
   if (!cabeAgora()) return;
   try {
-    const doc = AtividadePDF.gerar({ ...BASE(), layout: st.layout, nivel: st.nivel, tipos: tiposDaFolha(), gabarito, semente: st.data },
+    const doc = AtividadePDF.gerar({ ...BASE(), layout: st.layout, niveis: st.niveis[st.layout], tipos: tiposDaFolha(), gabarito, semente: st.data },
       { ...st.atv, selecionados: st.sel, imagemPintura: st.imagem });
     const nome = 'Atividade ' + st.data.split('-').reverse().join('-') + (gabarito ? ' - gabarito' : '') + '.pdf';
     doc.save(nome);
