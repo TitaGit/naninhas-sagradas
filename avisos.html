@@ -82,8 +82,8 @@ textarea{resize:vertical;min-height:130px;line-height:1.35;}
 
   <div class="ia">
     <div class="field">
-      <div class="label"><span>O que você quer avisar?</span><small id="c-ped">0/100</small></div>
-      <input type="text" id="pedido" maxlength="100" placeholder="Ex.: sem encontro dias 28/12 e 04/01, voltamos 11/01" autocomplete="off">
+      <div class="label"><span>O que você quer avisar?</span><small id="c-ped">0/300</small></div>
+      <textarea id="pedido" rows="3" maxlength="300" placeholder="Ex.: sem encontro dias 28/12 e 04/01, voltamos 11/01" style="min-height:0"></textarea>
     </div>
     <button class="btn btn-ia" id="gerar" disabled>✨ Escrever o aviso pra mim</button>
     <div class="ia-msg" id="ia-msg" role="status"></div>
@@ -288,7 +288,7 @@ textarea{resize:vertical;min-height:130px;line-height:1.35;}
     $('gerar').disabled = gerando || !$('pedido').value.trim();
     $('outro').disabled = $('usar').disabled = gerando;
     $('gerar').textContent = gerando ? 'Escrevendo...' : '✨ Escrever o aviso pra mim';
-    $('c-ped').textContent = $('pedido').value.length + '/100';
+    $('c-ped').textContent = $('pedido').value.length + '/300';
   }
   async function gerar() {
     if (gerando || !$('pedido').value.trim()) return;

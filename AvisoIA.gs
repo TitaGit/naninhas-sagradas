@@ -5,7 +5,7 @@
 
 function gerarAviso(body) {
   const titulo = String(body.titulo || '').trim().slice(0, 60);
-  const pedido = String(body.pedido || '').trim().slice(0, 100);
+  const pedido = String(body.pedido || '').trim().slice(0, 300);
   if (!pedido) return { ok: false, erro: 'Conte em uma frase o que você quer avisar.' };
 
   const instrucao = [
