@@ -327,7 +327,7 @@ textarea{resize:vertical;min-height:130px;line-height:1.35;}
     msg(''); botoes(); atualizar();
   }
   zerar();
-  window.addEventListener('pageshow', e => { if (e.persisted) zerar(); });
+  window.addEventListener('pageshow', zerar);
   ['titulo', 'texto', 'rodape'].forEach(id => $(id).addEventListener('input', atualizar));
   $('corte').addEventListener('change', atualizar);
   $('baixar').addEventListener('click', baixar);
