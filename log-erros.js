@@ -47,9 +47,9 @@
   }
 
   const original = window.api;
-  window.api = async function (action, data) {
+  window.api = async function (action, data, signal) {
     try {
-      const out = await original(action, data);
+      const out = await original(action, data, signal);
       if (out && out.ok === false && out.erro) anotar(action, out.erro);
       enviar();
       return out;

@@ -189,6 +189,7 @@ const st = {
   gerando: false,
   restantes: 3,       // desenhos que ainda dá para gerar nesta atividade
   gptAberto: false,
+  demorou: false,     // a última geração passou do tempo máximo
   erro: ''
 };
 
@@ -209,8 +210,8 @@ function toast(msg) {
   if (!erro) toast._t = setTimeout(() => t.style.display = 'none', 3500);
 }
 
-async function api(action, data = {}) {
-  const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action, token: getToken(), ...data }), headers: { 'Content-Type': 'text/plain' } });
+async function api(action, data = {}, signal) {
+  const res = await fetch(API_URL, { method: 'POST', signal, body: JSON.stringify({ action, token: getToken(), ...data }), headers: { 'Content-Type': 'text/plain' } });
   if (!res.ok) throw new Error('Sem conexão com a planilha (erro ' + res.status + ').');
   const out = await res.json();
   if (out && out.error) { if (out.error === 'Não autorizado') setToken(''); throw new Error(out.error); }
@@ -337,6 +338,7 @@ function telaAtividade() {
 const precisaDesenho = () => st.layout === 'horizontal' || st.tipoVert === 'pintura';
 
 const LIMITE_FALHAS = 5;
+const TEMPO_MAX_DESENHO = 60000;
 const chaveFalhas = () => 'ei_falhas_ia_' + st.data;
 const falhas = () => { try { return Number(localStorage.getItem(chaveFalhas())) || 0; } catch (e) { return 0; } };
 const addFalha = () => { try { localStorage.setItem(chaveFalhas(), String(falhas() + 1)); } catch (e) {} };
@@ -359,9 +361,10 @@ function telaDesenho() {
     <p class="sub">É o desenho do lado direito da folha, para as crianças pintarem. Você tem dois jeitos de criar:</p>
     ${resultado}
     ${aviso}
+    ${st.demorou && !fora ? '<div class="aviso ruim">⚠️ O gerador de desenho está indisponível agora: passou de 1 minuto sem responder. Faça o desenho no <b>ChatGPT</b>, na opção 2 logo abaixo.</div>' : ''}
     <div class="op ${st.imagem ? '' : 'destaque'}">
       <div class="rot">1️⃣ Gerar aqui <span class="tag">mais rápido</span></div>
-      <p class="sub" style="margin-top:4px">O sistema desenha sozinho em uns 20 segundos. Dá para gerar até 3 desenhos por atividade.</p>
+      <p class="sub" style="margin-top:4px">O sistema desenha sozinho, em até 1 minuto. Dá para gerar até 3 desenhos por atividade.</p>
       <button class="btn btn-primary btn-full" onclick="gerarDesenho()" ${st.gerando || r <= 0 ? 'disabled' : ''}>${st.gerando ? '⏳ Desenhando, aguarde...' : (st.imagem ? '✨ Gerar outro desenho' : '✨ Gerar o desenho')}</button>
       <p class="restam">${r > 0 ? 'Ainda dá para gerar <b>' + r + '</b> de 3 desenhos.' : '<b>Os 3 desenhos desta atividade já foram usados.</b> Use o ChatGPT (opção 2).'}</p>
     </div>
@@ -393,7 +396,7 @@ function telaBaixar() {
 }
 
 // ---------- ações ----------
-function trocarData(v) { st.data = v; st.atv = null; st.erro = ''; st.imagem = ''; render(); }
+function trocarData(v) { st.data = v; st.atv = null; st.erro = ''; st.imagem = ''; st.demorou = false; render(); }
 
 async function preparar() {
   if (!st.data) return toast('Escolha a data do domingo.');
@@ -458,9 +461,11 @@ function soPretoEBranco(ctx, w, h) {
 
 async function gerarDesenho() {
   if (st.gerando) return;
-  st.gerando = true; render();
+  st.gerando = true; st.demorou = false; render();
+  const ctrl = new AbortController(), relogio = setTimeout(() => ctrl.abort(), TEMPO_MAX_DESENHO);
   try {
-    const r = await api('gerarDesenho', { data: st.data });
+    const r = await api('gerarDesenho', { data: st.data }, ctrl.signal);
+    clearTimeout(relogio);
     if (typeof r.restantes === 'number') st.restantes = r.restantes;
     if (!r.ok) { const er = new Error(r.erro || 'Não consegui gerar o desenho.'); er.limite = !!r.limite; throw er; }
     await new Promise((ok, no) => {
@@ -477,9 +482,14 @@ async function gerarDesenho() {
     });
     zerarFalhas(); toast('✅ Desenho pronto');
   } catch (e) {
+    clearTimeout(relogio);
     console.error(e);
     const m = String(e.message || '');
     if (!e.limite) addFalha();
+    if (e.name === 'AbortError') {
+      st.demorou = true; st.gptAberto = true; st.gerando = false; render();
+      return toast('⚠️ O gerador de desenho está indisponível agora. Use o ChatGPT (opção 2, logo abaixo).');
+    }
     if (e.limite) { st.gerando = false; render(); return toast('⚠️ Os 3 desenhos desta atividade já foram usados. Use o ChatGPT (opção 2).'); }
     if (falhas() >= LIMITE_FALHAS) { st.gerando = false; render(); return toast('⚠️ Os serviços de desenho estão com problema. Veja a recomendação no passo 5.'); }
     toast('⚠️ ' + (/NSFW|8007|recus/i.test(m) ? 'O gerador de desenho recusou este pedido. Toque em Gerar de novo; se repetir, use o ChatGPT (opção logo abaixo).' : /429|quota|limite/i.test(m) ? 'O limite de desenhos de hoje acabou. Use o ChatGPT (opção logo abaixo) ou tente amanhã.' : 'Não consegui gerar o desenho agora. Tente de novo; se repetir, use o ChatGPT (opção logo abaixo).'));
