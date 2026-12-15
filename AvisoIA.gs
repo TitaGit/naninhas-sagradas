@@ -19,7 +19,9 @@ function gerarAviso(body) {
     'O exemplo mostra só o estilo: não use nenhuma informação dele.',
     'Responda só com o bilhete.'
   ].join('\n');
-  const dados = 'Título: ' + (titulo || '(sem título)') + '\nO que avisar: ' + pedido;
+  const anteriores = (Array.isArray(body.anteriores) ? body.anteriores : []).slice(-4).map(t => String(t).slice(0, 500));
+  let dados = 'Título: ' + (titulo || '(sem título)') + '\nO que avisar: ' + pedido;
+  if (anteriores.length) dados += '\n\nEstas versões já foram mostradas e a pessoa pediu outra:\n- ' + anteriores.join('\n- ') + '\nEscreva um bilhete claramente diferente delas: outra abertura depois de "Queridas famílias,", outra ordem das informações e outro fechamento. Mantenha as mesmas datas e informações.';
   const pr = PropertiesService.getScriptProperties();
   const conta = pr.getProperty('CF_ACCOUNT_ID'), token = pr.getProperty('CF_TOKEN'), chave = pr.getProperty('GEMINI_KEY');
   let texto = '';
@@ -28,7 +30,7 @@ function gerarAviso(body) {
       const r = UrlFetchApp.fetch('https://api.cloudflare.com/client/v4/accounts/' + conta + '/ai/run/@cf/meta/llama-3.3-70b-instruct-fp8-fast', {
         method: 'post', contentType: 'application/json', muteHttpExceptions: true,
         headers: { Authorization: 'Bearer ' + token },
-        payload: JSON.stringify({ messages: [{ role: 'system', content: instrucao }, { role: 'user', content: dados }], max_tokens: 250, temperature: 0.7 })
+        payload: JSON.stringify({ messages: [{ role: 'system', content: instrucao }, { role: 'user', content: dados }], max_tokens: 250, temperature: anteriores.length ? 0.95 : 0.7 })
       });
       if (r.getResponseCode() !== 200) return { ok: false, erro: 'Cloudflare (' + r.getResponseCode() + '): ' + r.getContentText().slice(0, 300) };
       texto = (JSON.parse(r.getContentText()).result || {}).response || '';
