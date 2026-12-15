@@ -684,8 +684,23 @@
     pintura: { nome: 'Desenho para pintar', fn: null }
   };
 
+  // Selo na borda da caixa: uma estrela = para os pequenos, duas = para os grandes.
+  function seloNivel(doc, area, nivel) {
+    const n = nivel === 'p' ? 1 : 2, r = 2.7, x0 = area.x + 9;
+    doc.setFillColor(255, 255, 255); doc.setDrawColor(255, 255, 255);
+    doc.rect(x0 - 1.5, area.y - r - 0.5, n * (r * 2 + 1) + 2, r * 2 + 1, 'F');
+    for (let e = 0; e < n; e++) {
+      const cx = x0 + r + e * (r * 2 + 1), cy = area.y;
+      const pts = Array.from({ length: 10 }, (_, k) => { const t = -Math.PI / 2 + k * Math.PI / 5, q = k % 2 ? r * 0.48 : r; return [cx + q * Math.cos(t), cy + q * Math.sin(t)]; });
+      doc.setFillColor(0, 0, 0);
+      doc.lines(pts.slice(1).map((p, k) => [p[0] - pts[k][0], p[1] - pts[k][1]]), pts[0][0], pts[0][1], [1, 1], 'F', true);
+    }
+  }
+  const SEM_NIVEL = ['pintura', 'desenhoLivre'];
+
   function desenharAtividade(doc, area, tipo, dados, gab, rnd) {
     caixaPontilhada(doc, area.x, area.y, area.w, area.h);
+    if (SEM_NIVEL.indexOf(tipo) < 0) seloNivel(doc, area, dados.nivel);
     if (tipo === 'pintura') return pintura(doc, area, dados.imagemPintura, (dados.atividades || {}).desenhoLivre);
     const t = TIPOS[tipo];
     if (t && t.fn) t.fn(doc, area, { ...((dados.atividades || {})[t.fonte || tipo] || {}), nivel: dados.nivel, versos: dados.versosImpressos, centro: dados.trechoCentral }, gab, rnd);
@@ -758,7 +773,7 @@
     const doc = new opcoes.jsPDF({ orientation: L.formato, unit: 'mm', format: 'a4' });
     prepararFontes(doc, opcoes.fontes);
     const sel = dados.selecionados && dados.selecionados.length ? dados.selecionados : dados.versiculos.map(v => v.n);
-    const d = { ...dados, nivel: opcoes.nivel === 'p' ? 'p' : 'g', versosImpressos: dados.versiculos.filter(v => sel.indexOf(v.n) >= 0) };
+    const d = { ...dados, versosImpressos: dados.versiculos.filter(v => sel.indexOf(v.n) >= 0) };
     cabecalho(doc, L, d, opcoes.logo);
     const tipos = opcoes.tipos || [];
     // a mesma semente gera a mesma grade na folha da criança e no gabarito
@@ -767,7 +782,8 @@
       const a0 = areas[0], h = (a0.h - 4) / 2;
       areas = [{ ...a0, h }, { ...a0, y: a0.y + h + 4, h }];
     }
-    areas.forEach((area, i) => desenharAtividade(doc, area, tipos[i] || 'desenhoLivre', d, !!opcoes.gabarito, semente((opcoes.semente || 'x') + ':' + i + ':' + (tipos[i] || ''))));
+    const niveis = opcoes.niveis || [];   // cada espaço tem o seu nível: 'p' (4 a 6) ou 'g' (7 a 9)
+    areas.forEach((area, i) => desenharAtividade(doc, area, tipos[i] || 'desenhoLivre', { ...d, nivel: niveis[i] === 'p' ? 'p' : 'g' }, !!opcoes.gabarito, semente((opcoes.semente || 'x') + ':' + i + ':' + (tipos[i] || ''))));
     if (opcoes.gabarito) { seloGabarito(doc, L); paginaExplicacao(doc, L, d); }
     return doc;
   }
