@@ -99,6 +99,10 @@ textarea{font-size:.88rem;min-height:120px;}
 .aviso-ia{background:#fdeceb;border:2px solid #b3261e;color:#7a1a14;border-radius:14px;padding:12px 14px;margin-top:12px;font-size:.88rem;line-height:1.5;}
 .aviso-ia b.t{display:block;color:#b3261e;font-size:.98rem;margin-bottom:4px;}
 .aviso-ia ol{margin:6px 0 8px 18px;}
+.mini{display:flex;gap:3px;margin:0 auto 4px;padding:4px;border:2px solid currentColor;border-radius:5px;box-sizing:border-box;}
+.mini.deitada{width:58px;height:41px;}
+.mini.empe{width:41px;height:58px;}
+.mini i{flex:1;border:2px dashed currentColor;border-radius:3px;opacity:.55;}
 .slot{display:block;margin-top:12px;}
 .slot span{display:block;font-weight:700;font-size:.9rem;margin-bottom:6px;}
 .slot select{width:100%;padding:12px;border-radius:10px;border:1.5px solid var(--creme2);background:#fff;font-size:1rem;font-family:inherit;color:inherit;}
@@ -232,7 +236,7 @@ const ONB_PASSOS = [
   { sel: '#data', t: 'Qual domingo?', h: 'Já vem marcado o <b>próximo domingo</b>. Só troque se for preparar outro.' },
   { sel: '#app .btn-primary', t: 'Abrir a atividade', h: 'Toque aqui. O app busca o Evangelho e a atividade do domingo. Leva alguns segundos. As atividades ficam prontas na <b>segunda-feira à noite</b> da semana do domingo.' },
   { e: '📜', t: 'Evangelho', h: 'Aparece o Evangelho do dia. A folha tem espaço limitado, então o app já marca o <b>trecho principal</b>. Toque nos versículos para marcar ou desmarcar. Um aviso diz se o trecho <b>cabe na folha</b>.' },
-  { e: '📄', t: 'Formato da folha', h: '<b>Deitada</b>: 2 atividades, lado a lado.<br><b>Em pé</b>: 1 atividade na folha toda, ou 2, uma em cima da outra.' },
+  { e: '📄', t: 'Formato da folha', h: '<b>Deitada</b>: 2 espaços, um de cada lado.<br><b>Em pé</b>: 1 atividade na folha toda, ou 2, uma em cima da outra.' },
   { e: '🧩', t: 'Atividades', h: 'Escolha a <b>idade das crianças</b>. A folha já vem montada. Se quiser outras atividades, toque em <b>Trocar as atividades</b>. Se não quiser mexer em nada, é só baixar.' },
   { e: '🎨', t: 'Desenho para pintar', h: 'Toque em <b>Gerar o desenho</b>: ele é criado aqui, em preto e branco, e dá para <b>ampliar</b> com um toque. Cada atividade permite <b>3 desenhos</b>. Se não gostar, use a opção do <b>ChatGPT</b>, logo abaixo, que não tem limite.' },
   { e: '🖨️', t: 'Baixar', h: 'Baixe a <b>Folha das crianças</b> (A4, para imprimir) e o <b>Gabarito e explicação</b>, com as respostas e uma página sobre o Evangelho para quem vai conduzir.' },
@@ -328,9 +332,15 @@ function botoes(lista, atual, fn) {
     `<button class="opcao ${atual === id ? 'ativo' : ''}" onclick="${fn}('${id}')"><span class="em">${em}</span><b>${nome}</b>${obs ? '<small>' + obs + '</small>' : ''}</button>`).join('') + '</div>';
 }
 
+function miniFolha(deitada) {
+  return deitada
+    ? '<span class="mini deitada"><i></i><i></i></span>'
+    : '<span class="mini empe"><i></i></span>';
+}
+
 function telaFormato() {
   return `<div class="card"><h2><span class="passo">3</span> Formato da folha</h2>
-    ${botoes([['horizontal', '📄↔️', 'Deitada', '2 atividades, lado a lado'], ['vertical', '📄↕️', 'Em pé', '1 atividade, ou 2 uma em cima da outra']], st.layout, 'escolherLayout')}</div>`;
+    ${botoes([['horizontal', miniFolha(true), 'Deitada', '<b>2 espaços</b> um de cada lado'], ['vertical', miniFolha(false), 'Em pé', '<b>1 atividade</b> na folha toda. Se quiser, dá para juntar outra']], st.layout, 'escolherLayout')}</div>`;
 }
 
 function tiposDisponiveis() {
@@ -353,7 +363,10 @@ function telaAtividade() {
   return `<div class="card"><h2><span class="passo">4</span> Atividades</h2>
     <p class="sub">Para que idade é a folha?</p>
     ${botoes([['p', '🐣', '4 a 6 anos', 'mais fácil'], ['g', '🦉', '7 a 9 anos', 'mais difícil']], st.nivel, 'escolherNivel')}
-    <div class="aviso info" style="margin-top:12px">A folha vai com:<br><b>${tiposDaFolha().map(nomeTipo).join('<br>')}</b></div>
+    <div class="aviso info" style="margin-top:12px">${deitada
+      ? 'A folha deitada tem <b>2 espaços</b>:'
+      : s[1] ? 'A folha em pé vai com <b>2 atividades</b>, uma em cima da outra:' : 'A folha em pé vai com <b>1 atividade</b>, na folha toda. Se quiser juntar outra, toque em Trocar as atividades.'}
+      ${s.map((t, i) => t ? '<br>' + (deitada || s[1] ? rotulos[i] + ': ' : '') + '<b>' + nomeTipo(t) + '</b>' : '').join('')}</div>
     <details ${st.trocarAberto ? 'open' : ''} ontoggle="st.trocarAberto = this.open"><summary>Trocar as atividades</summary>
       ${select(0)}${select(1)}
     </details></div>`;

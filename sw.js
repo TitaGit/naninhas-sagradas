@@ -2,7 +2,7 @@
 // Guarda só os arquivos do próprio app. As chamadas ao Apps Script (script.google.com)
 // passam direto pela rede, porque os dados das naninhas têm que ser sempre os atuais.
 // Para publicar uma versão nova, aumente o número em VERSAO.
-const VERSAO = 'v8';
+const VERSAO = 'v9';
 const CACHE = 'evangelizacao-' + VERSAO;
 
 const ARQUIVOS = [
