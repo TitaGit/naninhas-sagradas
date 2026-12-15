@@ -99,6 +99,13 @@ textarea{font-size:.88rem;min-height:120px;}
 .aviso-ia{background:#fdeceb;border:2px solid #b3261e;color:#7a1a14;border-radius:14px;padding:12px 14px;margin-top:12px;font-size:.88rem;line-height:1.5;}
 .aviso-ia b.t{display:block;color:#b3261e;font-size:.98rem;margin-bottom:4px;}
 .aviso-ia ol{margin:6px 0 8px 18px;}
+.mini{display:flex;gap:3px;margin:0 auto 4px;padding:4px;border:2px solid currentColor;border-radius:5px;box-sizing:border-box;}
+.mini.deitada{width:58px;height:41px;}
+.mini.empe{width:41px;height:58px;}
+.mini i{flex:1;border:2px dashed currentColor;border-radius:3px;opacity:.55;}
+.slot{display:block;margin-top:12px;}
+.slot span{display:block;font-weight:700;font-size:.9rem;margin-bottom:6px;}
+.slot select{width:100%;padding:12px;border-radius:10px;border:1.5px solid var(--creme2);background:#fff;font-size:1rem;font-family:inherit;color:inherit;}
 .res-desenho{margin-top:10px;text-align:center;}
 .link-peq{background:none;border:none;color:var(--azul2);text-decoration:underline;font-size:.8rem;cursor:pointer;font-family:inherit;padding:6px 0;}
 .prev-img{width:100%;max-width:340px;max-height:420px;object-fit:contain;background:#fff;border-radius:10px;border:1.5px solid var(--creme2);display:block;margin:10px auto 0;cursor:zoom-in;}
@@ -167,28 +174,34 @@ const setToken = v => { try { if (v) localStorage.setItem('naninhas_codigo', v);
 const { jsPDF } = window.jspdf;
 const BASE = () => ({ jsPDF, fontes: ATIV_ASSETS, logo: ATIV_ASSETS.logo });
 
-const TIPOS_ESQ = [
-  ['cacaPalavras', '🔎', 'Caça-palavras', 'quem já lê'],
-  ['labirinto', '🌀', 'Labirinto', 'todas as idades'],
-  ['completar', '✏️', 'Complete a frase', 'quem já lê'],
-  ['embaralhadas', '🔤', 'Formar palavras', 'quem já lê'],
-  ['ligar', '🔗', 'Ligar', 'quem já lê'],
-  ['desenhoLivre', '🖍️', 'Desenho livre', 'todas as idades']
+const TIPOS_FOLHA = [
+  ['pintura', '🎨 Desenho para pintar'],
+  ['labirintoLetras', '🧩 Labirinto com letras'],
+  ['labirinto', '🌀 Labirinto'],
+  ['cacaPalavras', '🔎 Caça-palavras'],
+  ['cruzadinha', '✚ Cruzadinha'],
+  ['codigoSecreto', '🕵️ Código secreto'],
+  ['versiculoBaguncado', '📜 Versículo bagunçado'],
+  ['completar', '✏️ Complete a frase'],
+  ['embaralhadas', '🔤 Formar palavras'],
+  ['ligar', '🔗 Ligar'],
+  ['desenhoLivre', '🖍️ Desenho livre']
 ];
-const TIPOS_VERT = [['pintura', '🎨', 'Desenho para pintar', 'gerado aqui']].concat(TIPOS_ESQ);
 
 const st = {
   data: proximoDomingo(),
   atv: null,          // conteúdo vindo do Claude
   sel: [],            // versículos escolhidos
   layout: 'horizontal',
-  tipoEsq: 'cacaPalavras',
-  tipoVert: 'pintura',
+  nivel: 'g',         // 'p' = 4 a 6 anos, 'g' = 7 a 9 anos
+  slots: { horizontal: ['labirintoLetras', 'pintura'], vertical: ['pintura', ''] },
+  trocarAberto: false,
   imagem: '',         // desenho do ChatGPT (fica só neste aparelho)
   carregando: false,
   gerando: false,
   restantes: 3,       // desenhos que ainda dá para gerar nesta atividade
   gptAberto: false,
+  demorou: false,     // a última geração passou do tempo máximo
   erro: ''
 };
 
@@ -209,8 +222,8 @@ function toast(msg) {
   if (!erro) toast._t = setTimeout(() => t.style.display = 'none', 3500);
 }
 
-async function api(action, data = {}) {
-  const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action, token: getToken(), ...data }), headers: { 'Content-Type': 'text/plain' } });
+async function api(action, data = {}, signal) {
+  const res = await fetch(API_URL, { method: 'POST', signal, body: JSON.stringify({ action, token: getToken(), ...data }), headers: { 'Content-Type': 'text/plain' } });
   if (!res.ok) throw new Error('Sem conexão com a planilha (erro ' + res.status + ').');
   const out = await res.json();
   if (out && out.error) { if (out.error === 'Não autorizado') setToken(''); throw new Error(out.error); }
@@ -223,7 +236,8 @@ const ONB_PASSOS = [
   { sel: '#data', t: 'Qual domingo?', h: 'Já vem marcado o <b>próximo domingo</b>. Só troque se for preparar outro.' },
   { sel: '#app .btn-primary', t: 'Abrir a atividade', h: 'Toque aqui. O app busca o Evangelho e a atividade do domingo. Leva alguns segundos. As atividades ficam prontas na <b>segunda-feira à noite</b> da semana do domingo.' },
   { e: '📜', t: 'Evangelho', h: 'Aparece o Evangelho do dia. A folha tem espaço limitado, então o app já marca o <b>trecho principal</b>. Toque nos versículos para marcar ou desmarcar. Um aviso diz se o trecho <b>cabe na folha</b>.' },
-  { e: '📄', t: 'Formato da folha', h: '<b>Deitada</b>: 2 atividades, uma de ler (caça-palavras, labirinto...) e um desenho para pintar.<br><b>Em pé</b>: 1 atividade na folha toda.' },
+  { e: '📄', t: 'Formato da folha', h: '<b>Deitada</b>: 2 espaços, um de cada lado.<br><b>Em pé</b>: 1 atividade na folha toda, ou 2, uma em cima da outra.' },
+  { e: '🧩', t: 'Atividades', h: 'Escolha a <b>idade das crianças</b>. A folha já vem montada. Se quiser outras atividades, toque em <b>Trocar as atividades</b>. Se não quiser mexer em nada, é só baixar.' },
   { e: '🎨', t: 'Desenho para pintar', h: 'Toque em <b>Gerar o desenho</b>: ele é criado aqui, em preto e branco, e dá para <b>ampliar</b> com um toque. Cada atividade permite <b>3 desenhos</b>. Se não gostar, use a opção do <b>ChatGPT</b>, logo abaixo, que não tem limite.' },
   { e: '🖨️', t: 'Baixar', h: 'Baixe a <b>Folha das crianças</b> (A4, para imprimir) e o <b>Gabarito e explicação</b>, com as respostas e uma página sobre o Evangelho para quem vai conduzir.' },
   { e: '🙏', t: 'Pronto!', h: 'Para rever este tour, toque em <b>Como usar</b> no topo da tela. Para voltar ao início, toque no <b>logo ou no nome</b> "Evangelização Infantil".<br><br>Se algo vier estranho, mande um <b>Feedback</b> pelo app das Naninhas. A Talita ajusta.' }
@@ -318,25 +332,50 @@ function botoes(lista, atual, fn) {
     `<button class="opcao ${atual === id ? 'ativo' : ''}" onclick="${fn}('${id}')"><span class="em">${em}</span><b>${nome}</b>${obs ? '<small>' + obs + '</small>' : ''}</button>`).join('') + '</div>';
 }
 
+function miniFolha(deitada) {
+  return deitada
+    ? '<span class="mini deitada"><i></i><i></i></span>'
+    : '<span class="mini empe"><i></i></span>';
+}
+
 function telaFormato() {
   return `<div class="card"><h2><span class="passo">3</span> Formato da folha</h2>
-    ${botoes([['horizontal', '📄↔️', 'Deitada', '2 atividades: uma de ler e um desenho'], ['vertical', '📄↕️', 'Em pé', '1 atividade na folha toda']], st.layout, 'escolherLayout')}</div>`;
+    ${botoes([['horizontal', miniFolha(true), 'Deitada', '<b>2 espaços</b> um de cada lado'], ['vertical', miniFolha(false), 'Em pé', '<b>1 atividade</b> na folha toda. Se quiser, dá para juntar outra']], st.layout, 'escolherLayout')}</div>`;
 }
+
+function tiposDisponiveis() {
+  const at = st.atv.atividades || {};
+  return TIPOS_FOLHA.filter(([id]) => {
+    if (id === 'pintura' || id === 'desenhoLivre' || id === 'versiculoBaguncado') return true;
+    return !!at[(AtividadePDF.TIPOS[id] || {}).fonte || id];
+  });
+}
+const tiposDaFolha = () => st.slots[st.layout].filter(Boolean);
+const nomeTipo = id => (TIPOS_FOLHA.find(t => t[0] === id) || [id, id])[1];
 
 function telaAtividade() {
-  if (st.layout === 'horizontal') {
-    return `<div class="card"><h2><span class="passo">4</span> Atividade</h2>
-      <p class="sub">Do lado esquerdo vai esta atividade. Do lado direito vai o desenho para pintar.</p>
-      ${botoes(TIPOS_ESQ, st.tipoEsq, 'escolherEsq')}</div>`;
-  }
-  return `<div class="card"><h2><span class="passo">4</span> Atividade</h2>
-    <p class="sub">Escolha a atividade que vai ocupar a folha toda.</p>
-    ${botoes(TIPOS_VERT, st.tipoVert, 'escolherVert')}</div>`;
+  const deitada = st.layout === 'horizontal', s = st.slots[st.layout];
+  const rotulos = deitada ? ['Do lado esquerdo', 'Do lado direito'] : ['Em cima', 'Embaixo'];
+  const select = i => `<label class="slot"><span>${rotulos[i]}</span><select onchange="escolherSlot(${i}, this.value)">
+    ${!deitada && i === 1 ? `<option value="" ${s[1] ? '' : 'selected'}>Nada (uma atividade na folha toda)</option>` : ''}
+    ${tiposDisponiveis().map(([id, nome]) => `<option value="${id}" ${s[i] === id ? 'selected' : ''}>${nome}</option>`).join('')}
+  </select></label>`;
+  return `<div class="card"><h2><span class="passo">4</span> Atividades</h2>
+    <p class="sub">Para que idade é a folha?</p>
+    ${botoes([['p', '🐣', '4 a 6 anos', 'mais fácil'], ['g', '🦉', '7 a 9 anos', 'mais difícil']], st.nivel, 'escolherNivel')}
+    <div class="aviso info" style="margin-top:12px">${deitada
+      ? 'A folha deitada tem <b>2 espaços</b>:'
+      : s[1] ? 'A folha em pé vai com <b>2 atividades</b>, uma em cima da outra:' : 'A folha em pé vai com <b>1 atividade</b>, na folha toda. Se quiser juntar outra, toque em Trocar as atividades.'}
+      ${s.map((t, i) => t ? '<br>' + (deitada || s[1] ? rotulos[i] + ': ' : '') + '<b>' + nomeTipo(t) + '</b>' : '').join('')}</div>
+    <details ${st.trocarAberto ? 'open' : ''} ontoggle="st.trocarAberto = this.open"><summary>Trocar as atividades</summary>
+      ${select(0)}${select(1)}
+    </details></div>`;
 }
 
-const precisaDesenho = () => st.layout === 'horizontal' || st.tipoVert === 'pintura';
+const precisaDesenho = () => tiposDaFolha().indexOf('pintura') >= 0;
 
 const LIMITE_FALHAS = 5;
+const TEMPO_MAX_DESENHO = 60000;
 const chaveFalhas = () => 'ei_falhas_ia_' + st.data;
 const falhas = () => { try { return Number(localStorage.getItem(chaveFalhas())) || 0; } catch (e) { return 0; } };
 const addFalha = () => { try { localStorage.setItem(chaveFalhas(), String(falhas() + 1)); } catch (e) {} };
@@ -356,12 +395,13 @@ function telaDesenho() {
       <p class="prev-dica">🔍 Toque no desenho para ampliar</p>
       <div class="linha-bt"><button class="btn btn-ghost" onclick="tirarImagem()">🗑️ Descartar desenho</button></div></div>` : '';
   return `<div class="card"><h2><span class="passo">5</span> Desenho para pintar</h2>
-    <p class="sub">É o desenho do lado direito da folha, para as crianças pintarem. Você tem dois jeitos de criar:</p>
+    <p class="sub">É o desenho que vai na folha, para as crianças pintarem. Você tem dois jeitos de criar:</p>
     ${resultado}
     ${aviso}
+    ${st.demorou && !fora ? '<div class="aviso ruim">⚠️ O gerador de desenho está indisponível agora: passou de 1 minuto sem responder. Faça o desenho no <b>ChatGPT</b>, na opção 2 logo abaixo.</div>' : ''}
     <div class="op ${st.imagem ? '' : 'destaque'}">
       <div class="rot">1️⃣ Gerar aqui <span class="tag">mais rápido</span></div>
-      <p class="sub" style="margin-top:4px">O sistema desenha sozinho em uns 20 segundos. Dá para gerar até 3 desenhos por atividade.</p>
+      <p class="sub" style="margin-top:4px">O sistema desenha sozinho, em até 1 minuto. Dá para gerar até 3 desenhos por atividade.</p>
       <button class="btn btn-primary btn-full" onclick="gerarDesenho()" ${st.gerando || r <= 0 ? 'disabled' : ''}>${st.gerando ? '⏳ Desenhando, aguarde...' : (st.imagem ? '✨ Gerar outro desenho' : '✨ Gerar o desenho')}</button>
       <p class="restam">${r > 0 ? 'Ainda dá para gerar <b>' + r + '</b> de 3 desenhos.' : '<b>Os 3 desenhos desta atividade já foram usados.</b> Use o ChatGPT (opção 2).'}</p>
     </div>
@@ -393,7 +433,7 @@ function telaBaixar() {
 }
 
 // ---------- ações ----------
-function trocarData(v) { st.data = v; st.atv = null; st.erro = ''; st.imagem = ''; render(); }
+function trocarData(v) { st.data = v; st.atv = null; st.erro = ''; st.imagem = ''; st.demorou = false; render(); }
 
 async function preparar() {
   if (!st.data) return toast('Escolha a data do domingo.');
@@ -433,8 +473,14 @@ function escolherLayout(l) {
   if (!cabeAgora() && st.sel.length === st.atv.versiculos.length) trechoSugerido(true);
   render();
 }
-function escolherEsq(t) { st.tipoEsq = t; render(); }
-function escolherVert(t) { st.tipoVert = t; render(); }
+function escolherNivel(n) { st.nivel = n; render(); }
+function escolherSlot(i, t) {
+  const s = st.slots[st.layout], o = 1 - i;
+  if (t && s[o] === t) s[o] = s[i];   // escolheu a que já estava no outro espaço: as duas trocam de lugar
+  s[i] = t;
+  if (!s[0]) { s[0] = s[1]; s[1] = ''; }
+  render();
+}
 
 
 
@@ -458,9 +504,11 @@ function soPretoEBranco(ctx, w, h) {
 
 async function gerarDesenho() {
   if (st.gerando) return;
-  st.gerando = true; render();
+  st.gerando = true; st.demorou = false; render();
+  const ctrl = new AbortController(), relogio = setTimeout(() => ctrl.abort(), TEMPO_MAX_DESENHO);
   try {
-    const r = await api('gerarDesenho', { data: st.data });
+    const r = await api('gerarDesenho', { data: st.data }, ctrl.signal);
+    clearTimeout(relogio);
     if (typeof r.restantes === 'number') st.restantes = r.restantes;
     if (!r.ok) { const er = new Error(r.erro || 'Não consegui gerar o desenho.'); er.limite = !!r.limite; throw er; }
     await new Promise((ok, no) => {
@@ -477,9 +525,14 @@ async function gerarDesenho() {
     });
     zerarFalhas(); toast('✅ Desenho pronto');
   } catch (e) {
+    clearTimeout(relogio);
     console.error(e);
     const m = String(e.message || '');
     if (!e.limite) addFalha();
+    if (e.name === 'AbortError') {
+      st.demorou = true; st.gptAberto = true; st.gerando = false; render();
+      return toast('⚠️ O gerador de desenho está indisponível agora. Use o ChatGPT (opção 2, logo abaixo).');
+    }
     if (e.limite) { st.gerando = false; render(); return toast('⚠️ Os 3 desenhos desta atividade já foram usados. Use o ChatGPT (opção 2).'); }
     if (falhas() >= LIMITE_FALHAS) { st.gerando = false; render(); return toast('⚠️ Os serviços de desenho estão com problema. Veja a recomendação no passo 5.'); }
     toast('⚠️ ' + (/NSFW|8007|recus/i.test(m) ? 'O gerador de desenho recusou este pedido. Toque em Gerar de novo; se repetir, use o ChatGPT (opção logo abaixo).' : /429|quota|limite/i.test(m) ? 'O limite de desenhos de hoje acabou. Use o ChatGPT (opção logo abaixo) ou tente amanhã.' : 'Não consegui gerar o desenho agora. Tente de novo; se repetir, use o ChatGPT (opção logo abaixo).'));
@@ -519,8 +572,7 @@ function tirarImagem() { st.imagem = ''; render(); }
 function baixar(gabarito) {
   if (!cabeAgora()) return;
   try {
-    const tipos = st.layout === 'horizontal' ? [st.tipoEsq, 'pintura'] : [st.tipoVert];
-    const doc = AtividadePDF.gerar({ ...BASE(), layout: st.layout, tipos, gabarito, semente: st.data },
+    const doc = AtividadePDF.gerar({ ...BASE(), layout: st.layout, nivel: st.nivel, tipos: tiposDaFolha(), gabarito, semente: st.data },
       { ...st.atv, selecionados: st.sel, imagemPintura: st.imagem });
     const nome = 'Atividade ' + st.data.split('-').reverse().join('-') + (gabarito ? ' - gabarito' : '') + '.pdf';
     doc.save(nome);
@@ -533,7 +585,7 @@ function baixar(gabarito) {
 render();
 if (getToken() && !onbVisto()) abrirOnboarding();
 </script>
-<script src="log-erros.js?v=1"></script>
+<script src="log-erros.js?v=2"></script>
 <script src="pwa.js"></script>
 </body>
 </html>
