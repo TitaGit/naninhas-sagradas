@@ -2,7 +2,7 @@
 // Guarda só os arquivos do próprio app. As chamadas ao Apps Script (script.google.com)
 // passam direto pela rede, porque os dados das naninhas têm que ser sempre os atuais.
 // Para publicar uma versão nova, aumente o número em VERSAO.
-const VERSAO = 'v4';
+const VERSAO = 'v5';
 const CACHE = 'evangelizacao-' + VERSAO;
 
 const ARQUIVOS = [
@@ -51,7 +51,7 @@ self.addEventListener('fetch', evento => {
   // Páginas: rede primeiro (pega sempre a versão mais nova), cache se estiver sem internet.
   if (req.mode === 'navigate') {
     evento.respondWith(
-      fetch(req).then(res => {
+      fetch(req.url, { cache: 'no-cache' }).then(res => {
         const copia = res.clone();
         caches.open(CACHE).then(c => c.put(req, copia));
         return res;
