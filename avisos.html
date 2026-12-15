@@ -265,7 +265,7 @@ textarea{resize:vertical;min-height:130px;line-height:1.35;}
   // ---------- texto escrito com IA ----------
   const API_URL = 'https://script.google.com/macros/s/AKfycbznzKwTd9e80aNLDZA7lOj6_yxuIxN3YIDai63FWZFUa0a0XeTHjT5L-yeUuWWyelzWDw/exec';
   const lerCodigo = () => { try { return localStorage.getItem('naninhas_codigo') || ''; } catch (e) { return ''; } };
-  let codigoDigitado = '', gerando = false;
+  let codigoDigitado = '', gerando = false, anteriores = [];
 
   function msg(texto, erro) {
     const e = $('ia-msg'); e.textContent = texto || '';
@@ -293,11 +293,12 @@ textarea{resize:vertical;min-height:130px;line-height:1.35;}
     gerando = true; msg(''); botoes();
     try {
       const res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' },
-        body: JSON.stringify({ action: 'gerarAviso', token, titulo: $('titulo').value, pedido: $('pedido').value }) });
+        body: JSON.stringify({ action: 'gerarAviso', token, titulo: $('titulo').value, pedido: $('pedido').value, anteriores }) });
       const out = await res.json();
       if (out.error === 'Não autorizado') { codigoDigitado = ''; pedirCodigo('Esse código não bateu. Tente de novo.'); return; }
       if (!out.ok || !out.texto) throw new Error(out.erro || out.error);
       try { localStorage.setItem('naninhas_codigo', token); } catch (e) {}
+      anteriores = anteriores.concat(out.texto).slice(-4);
       $('sug-txt').textContent = out.texto;
       $('sug').classList.add('on');
     } catch (e) {
@@ -307,7 +308,7 @@ textarea{resize:vertical;min-height:130px;line-height:1.35;}
       gerando = false; botoes();
     }
   }
-  $('pedido').addEventListener('input', botoes);
+  $('pedido').addEventListener('input', () => { anteriores = []; botoes(); });
   $('gerar').addEventListener('click', gerar);
   $('outro').addEventListener('click', gerar);
   $('usar').addEventListener('click', () => {
@@ -323,7 +324,7 @@ textarea{resize:vertical;min-height:130px;line-height:1.35;}
     ['titulo', 'texto', 'pedido'].forEach(id => { $(id).value = ''; });
     $('rodape').value = PADRAO_ASSINATURA;
     $('corte').checked = true;
-    $('sug').classList.remove('on'); $('sug-txt').textContent = '';
+    $('sug').classList.remove('on'); $('sug-txt').textContent = ''; anteriores = [];
     msg(''); botoes(); atualizar();
   }
   zerar();
