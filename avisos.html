@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#1e3a5f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Evangelização">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<title>Avisos · Evangelização Infantil</title>
+<style>
+@font-face{font-family:'EI Sans';src:url('atividades/EISans-regular.ttf') format('truetype');font-weight:400;font-display:swap;}
+@font-face{font-family:'EI Sans';src:url('atividades/EISans-bold.ttf') format('truetype');font-weight:700;font-display:swap;}
+:root{--azul:#1e3a5f;--azul2:#2e5490;--dourado:#b8952a;--dourado-c:#e8c967;--creme:#fdf6e8;--creme2:#f0e4c8;--marrom:#5a3a1a;--vermelho:#922b21;--cinza:#888;--branco:#fff;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'EI Sans',Calibri,Carlito,system-ui,sans-serif;background:var(--creme);min-height:100vh;color:var(--marrom);}
+header{background:linear-gradient(135deg,var(--azul),var(--azul2));padding:18px 20px;box-shadow:0 4px 20px rgba(0,0,0,.2);}
+header a.marca{display:flex;align-items:center;gap:12px;text-decoration:none;}
+header .logo{height:50px;width:auto;border-radius:10px;background:#fff;padding:3px;flex-shrink:0;display:block;}
+header h1{color:var(--dourado-c);font-size:1.3rem;line-height:1.1;letter-spacing:.3px;}
+header p{color:rgba(255,255,255,.65);font-size:.78rem;margin-top:3px;}
+.main{max-width:680px;margin:0 auto;padding:20px 16px 40px;}
+.intro{font-size:.95rem;line-height:1.4;margin-bottom:16px;}
+.field{margin-bottom:14px;}
+.label{display:flex;justify-content:space-between;align-items:baseline;font-weight:700;margin-bottom:6px;font-size:.88rem;}
+.label small{font-weight:400;color:var(--cinza);font-size:.76rem;}
+input[type=text],textarea{width:100%;padding:11px 13px;border-radius:10px;border:1.5px solid var(--creme2);font-size:1rem;background:var(--branco);color:var(--marrom);outline:none;font-family:inherit;}
+input:focus,textarea:focus{border-color:var(--dourado);box-shadow:0 0 0 3px #b8952a22;}
+textarea{resize:vertical;min-height:130px;line-height:1.35;}
+.check-row{display:flex;align-items:center;gap:10px;margin-bottom:14px;}
+.check-row input{width:20px;height:20px;accent-color:var(--dourado);flex-shrink:0;}
+.check-row label{font-size:.9rem;cursor:pointer;}
+.prev-wrap{background:var(--branco);border:1.5px solid var(--creme2);border-radius:14px;padding:14px;margin:6px 0 16px;text-align:center;}
+.prev-wrap h2{font-size:.78rem;text-transform:uppercase;letter-spacing:1px;color:var(--dourado);margin-bottom:10px;}
+#prev{width:min(100%,300px);height:auto;display:block;margin:0 auto;background:#fff;filter:drop-shadow(0 2px 6px rgba(90,58,26,.25));}
+.alerta{display:none;margin-top:10px;background:#fdecea;color:var(--vermelho);border-radius:10px;padding:9px 12px;font-size:.84rem;font-weight:700;}
+.alerta.on{display:block;}
+.btn{border:none;border-radius:12px;padding:14px;cursor:pointer;font-weight:700;font-size:1rem;font-family:inherit;width:100%;}
+.btn-primary{background:var(--azul);color:var(--branco);}
+.btn-primary:disabled{opacity:.45;cursor:not-allowed;}
+.dica{text-align:center;font-size:.8rem;opacity:.7;margin-top:10px;line-height:1.4;}
+.voltar{display:inline-block;margin-bottom:12px;color:var(--azul2);font-weight:700;font-size:.88rem;text-decoration:none;}
+</style>
+</head>
+<body>
+<header>
+  <a class="marca" href="./" title="Ir para o início" aria-label="Evangelização Infantil: ir para o início">
+    <img class="logo" src="atividades/logo-ei.jpg" alt="Evangelização Infantil - Paróquia São Francisco de Assis">
+    <div>
+      <h1>Evangelização Infantil</h1>
+      <p>Avisos para as famílias · PSFA</p>
+    </div>
+  </a>
+</header>
+
+<div class="main">
+  <a class="voltar" href="./">‹ Início</a>
+  <p class="intro">Escreva o aviso uma vez. O PDF sai com 9 cópias numa folha A4, com linhas pontilhadas para recortar e entregar uma para cada criança.</p>
+
+  <div class="field">
+    <div class="label"><span>Título</span><small id="c-tit"></small></div>
+    <input type="text" id="titulo" maxlength="60" placeholder="Ex.: Recesso da Evangelização Infantil" autocomplete="off">
+  </div>
+
+  <div class="field">
+    <div class="label"><span>Aviso</span><small id="c-txt"></small></div>
+    <textarea id="texto" maxlength="500" placeholder="Ex.: Não teremos encontros nos domingos 28/12 e 04/01. Voltamos no dia 11/01. Boas festas a todas as famílias!"></textarea>
+  </div>
+
+  <div class="field">
+    <div class="label"><span>Assinatura</span><small>opcional</small></div>
+    <input type="text" id="rodape" maxlength="80" autocomplete="off">
+  </div>
+
+  <div class="check-row">
+    <input type="checkbox" id="corte" checked>
+    <label for="corte">Mostrar linhas pontilhadas de corte</label>
+  </div>
+
+  <div class="prev-wrap">
+    <h2>Como fica cada aviso</h2>
+    <svg id="prev" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Prévia do aviso"></svg>
+    <div class="alerta" id="alerta">O texto está grande demais para caber no aviso. Encurte o título ou o texto.</div>
+  </div>
+
+  <button class="btn btn-primary" id="baixar" disabled>Baixar PDF com 9 avisos</button>
+  <p class="dica">Imprima em A4, sem ajustar o tamanho (100%). O que você digitou fica salvo neste aparelho.</p>
+</div>
+
+<script src="atividades/jspdf.umd.min.js"></script>
+<script src="atividades/atividade-assets.js"></script>
+<script>
+(function () {
+  'use strict';
+  const { jsPDF } = window.jspdf;
+  const A = window.ATIV_ASSETS;
+
+  // Medidas em mm. Folha A4 com 3 colunas x 3 fileiras de avisos.
+  const PAG_W = 210, PAG_H = 297, MARGEM = 8, COLS = 3, LINS = 3;
+  const CW = (PAG_W - 2 * MARGEM) / COLS;
+  const CH = (PAG_H - 2 * MARGEM) / LINS;
+  const PAD = 5, PT = 0.3528;
+  const AZUL = [30, 58, 95], DOURADO = [184, 149, 42], TEXTO = [60, 40, 20];
+  const PADRAO_ASSINATURA = 'Coordenação da Evangelização Infantil';
+  const CHAVE = 'avisos_rascunho';
+
+  const $ = id => document.getElementById(id);
+
+  // O PDF usa uma fonte reduzida: emoji e alguns símbolos não existem nela.
+  function limpar(s) {
+    return String(s || '').replace(/[\u{1F000}-\u{1FFFF}☀-➿️‍€]/gu, '').replace(/\r/g, '').replace(/ /g, ' ');
+  }
+
+  function novoDoc() {
+    const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+    doc.addFileToVFS('EISans-Regular.ttf', A.regular); doc.addFont('EISans-Regular.ttf', 'EISans', 'normal');
+    doc.addFileToVFS('EISans-Bold.ttf', A.bold);       doc.addFont('EISans-Bold.ttf', 'EISans', 'bold');
+    doc.addFileToVFS('EISans-Italic.ttf', A.italic);   doc.addFont('EISans-Italic.ttf', 'EISans', 'italic');
+    return doc;
+  }
+
+  function quebrar(doc, texto, estilo, tam, largura) {
+    doc.setFont('EISans', estilo); doc.setFontSize(tam);
+    return String(texto).split('\n').reduce((acc, par) => acc.concat(par.trim() === '' ? [''] : doc.splitTextToSize(par, largura)), []);
+  }
+
+  // Calcula tamanhos e posições de um aviso. A prévia e o PDF usam o mesmo resultado.
+  function montar(doc, d, logoProp) {
+    const larg = CW - 2 * PAD;
+    const logoW = 20, logoH = logoW * logoProp.height / logoProp.width;
+    let y = PAD + logoH + 3;
+
+    let tamT = 15, linT = [];
+    for (; tamT >= 10; tamT -= 0.5) { linT = quebrar(doc, d.titulo, 'bold', tamT, larg); if (linT.length <= 3) break; }
+    if (tamT < 10) tamT = 10;
+    const lhT = tamT * PT * 1.15;
+    const yTit = y; y += (d.titulo ? linT.length * lhT : 0) + 1.5;
+    const yFio = y; y += 3.5;
+
+    const tamR = 7.5, lhR = tamR * PT * 1.25;
+    const linR = d.rodape ? quebrar(doc, d.rodape, 'italic', tamR, larg).slice(0, 2) : [];
+    const yRod = CH - PAD - linR.length * lhR;
+    const yFioRod = linR.length ? yRod - 2.5 : null;
+
+    const topo = y, base = (linR.length ? yFioRod : CH - PAD) - 3;
+    let tamC = 13, linC = [], lhC = 0, cabe = false;
+    for (; tamC >= 7; tamC -= 0.5) {
+      linC = quebrar(doc, d.texto, 'normal', tamC, larg);
+      lhC = tamC * PT * 1.3;
+      if (linC.length * lhC <= base - topo) { cabe = true; break; }
+    }
+    if (!cabe) tamC = 7;
+    return { larg, logoW, logoH, tamT, linT, lhT, yTit, yFio, tamR, linR, lhR, yRod, yFioRod, topo, tamC, linC, lhC, cabe: cabe || !d.texto.trim() };
+  }
+
+  function desenhar(doc, x0, y0, d, m, corte) {
+    if (corte) {
+      doc.setDrawColor(150, 150, 150); doc.setLineWidth(0.25); doc.setLineDashPattern([1.5, 1.5], 0);
+      doc.rect(x0, y0, CW, CH, 'S'); doc.setLineDashPattern([], 0);
+    }
+    doc.addImage(A.logo, 'JPEG', x0 + (CW - m.logoW) / 2, y0 + PAD, m.logoW, m.logoH, undefined, 'FAST');
+    const cx = x0 + CW / 2;
+    doc.setTextColor(...AZUL); doc.setFont('EISans', 'bold'); doc.setFontSize(m.tamT);
+    m.linT.forEach((t, i) => { if (t) doc.text(t, cx, y0 + m.yTit + i * m.lhT, { align: 'center', baseline: 'top' }); });
+    doc.setDrawColor(...DOURADO); doc.setLineWidth(0.5);
+    doc.line(cx - 8, y0 + m.yFio, cx + 8, y0 + m.yFio);
+    doc.setTextColor(...TEXTO); doc.setFont('EISans', 'normal'); doc.setFontSize(m.tamC);
+    m.linC.forEach((t, i) => { if (t) doc.text(t, x0 + PAD, y0 + m.topo + i * m.lhC, { baseline: 'top' }); });
+    if (m.linR.length) {
+      doc.setDrawColor(...DOURADO); doc.setLineWidth(0.3);
+      doc.line(x0 + PAD, y0 + m.yFioRod, x0 + CW - PAD, y0 + m.yFioRod);
+      doc.setTextColor(...AZUL); doc.setFont('EISans', 'italic'); doc.setFontSize(m.tamR);
+      m.linR.forEach((t, i) => doc.text(t, cx, y0 + m.yRod + i * m.lhR, { align: 'center', baseline: 'top' }));
+    }
+  }
+
+  // ---------- prévia (SVG com as mesmas posições do PDF) ----------
+  const NS = 'http://www.w3.org/2000/svg';
+  function el(nome, attrs, texto) {
+    const e = document.createElementNS(NS, nome);
+    Object.keys(attrs).forEach(k => e.setAttribute(k, attrs[k]));
+    if (texto != null) e.textContent = texto;
+    return e;
+  }
+  const rgb = c => 'rgb(' + c.join(',') + ')';
+
+  function previa(d, m) {
+    const s = $('prev');
+    while (s.firstChild) s.removeChild(s.firstChild);
+    s.setAttribute('viewBox', '0 0 ' + CW + ' ' + CH);
+    s.appendChild(el('rect', { x: 0, y: 0, width: CW, height: CH, fill: '#fff' }));
+    s.appendChild(el('image', { href: A.logo, x: (CW - m.logoW) / 2, y: PAD, width: m.logoW, height: m.logoH }));
+    const fam = "'EI Sans',Calibri,Carlito,sans-serif";
+    m.linT.forEach((t, i) => s.appendChild(el('text', { x: CW / 2, y: m.yTit + i * m.lhT, 'text-anchor': 'middle', 'dominant-baseline': 'hanging', 'font-family': fam, 'font-weight': 700, 'font-size': m.tamT * PT, fill: rgb(AZUL) }, t)));
+    s.appendChild(el('line', { x1: CW / 2 - 8, x2: CW / 2 + 8, y1: m.yFio, y2: m.yFio, stroke: rgb(DOURADO), 'stroke-width': .5 }));
+    m.linC.forEach((t, i) => s.appendChild(el('text', { x: PAD, y: m.topo + i * m.lhC, 'dominant-baseline': 'hanging', 'font-family': fam, 'font-size': m.tamC * PT, fill: rgb(TEXTO), 'xml:space': 'preserve' }, t)));
+    if (m.linR.length) {
+      s.appendChild(el('line', { x1: PAD, x2: CW - PAD, y1: m.yFioRod, y2: m.yFioRod, stroke: rgb(DOURADO), 'stroke-width': .3 }));
+      m.linR.forEach((t, i) => s.appendChild(el('text', { x: CW / 2, y: m.yRod + i * m.lhR, 'text-anchor': 'middle', 'dominant-baseline': 'hanging', 'font-family': fam, 'font-style': 'italic', 'font-size': m.tamR * PT, fill: rgb(AZUL) }, t)));
+    }
+    if ($('corte').checked) s.appendChild(el('rect', { x: .15, y: .15, width: CW - .3, height: CH - .3, fill: 'none', stroke: '#969696', 'stroke-width': .25, 'stroke-dasharray': '1.5 1.5' }));
+  }
+
+  // ---------- tela ----------
+  const medidor = novoDoc();
+  const logoProp = medidor.getImageProperties(A.logo);
+
+  function dados() {
+    return { titulo: limpar($('titulo').value).trim(), texto: limpar($('texto').value).replace(/\s+$/, ''), rodape: limpar($('rodape').value).trim() };
+  }
+  function salvar() {
+    try { localStorage.setItem(CHAVE, JSON.stringify({ t: $('titulo').value, x: $('texto').value, r: $('rodape').value, c: $('corte').checked })); } catch (e) {}
+  }
+  function atualizar() {
+    const d = dados();
+    $('c-tit').textContent = $('titulo').value.length + '/60';
+    $('c-txt').textContent = $('texto').value.length + '/500';
+    const m = montar(medidor, d, logoProp);
+    previa(d, m);
+    $('alerta').classList.toggle('on', !m.cabe);
+    $('baixar').disabled = !(d.titulo || d.texto) || !m.cabe;
+    salvar();
+  }
+
+  function baixar() {
+    const d = dados();
+    const doc = novoDoc();
+    const m = montar(doc, d, logoProp);
+    const corte = $('corte').checked;
+    for (let r = 0; r < LINS; r++) for (let c = 0; c < COLS; c++) desenhar(doc, MARGEM + c * CW, MARGEM + r * CH, d, m, corte);
+    const nome = (d.titulo || 'aviso').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'aviso';
+    doc.save('Aviso-' + nome + '.pdf');
+  }
+
+  let salvo = null;
+  try { salvo = JSON.parse(localStorage.getItem(CHAVE) || 'null'); } catch (e) {}
+  $('titulo').value = salvo ? salvo.t || '' : '';
+  $('texto').value = salvo ? salvo.x || '' : '';
+  $('rodape').value = salvo && salvo.r != null ? salvo.r : PADRAO_ASSINATURA;
+  $('corte').checked = salvo && salvo.c === false ? false : true;
+  ['titulo', 'texto', 'rodape'].forEach(id => $(id).addEventListener('input', atualizar));
+  $('corte').addEventListener('change', atualizar);
+  $('baixar').addEventListener('click', baixar);
+  atualizar();
+  // Redesenha quando a fonte do navegador terminar de carregar, para a prévia ficar igual.
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(atualizar);
+})();
+</script>
+<script src="pwa.js"></script>
+</body>
+</html>
